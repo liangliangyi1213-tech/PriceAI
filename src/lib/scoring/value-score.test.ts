@@ -13,9 +13,10 @@ describe("scoreVariant provenance readiness", () => {
     const variant = structuredClone(phones[0].variants[0]);
     variant.offers = variant.offers.map((offer) => ({ ...offer, source: "unexpected" }));
 
-    expect(scoreVariant(variant)).toEqual({
+    expect(scoreVariant(variant)).toMatchObject({
       total: null,
-      reason: "暂无具备可信来源与完整事实的评分报价",
+      reason: "数据不足，暂不评分",
+      readiness: { status: "insufficient_data", missingFacts: ["price", "rating", "sales"] },
     });
   });
 
@@ -33,5 +34,47 @@ describe("scoreVariant provenance readiness", () => {
     variant.offers = [{ ...variant.offers[0], source: "platform_sync" }];
 
     expect(scoreVariant(variant).total).toBeNull();
+  });
+
+  it.each(["catalog", "platform_sync", "unexpected", "live_platform"]) (
+    "does not allow source=%s to score merely because the numeric fields are present",
+    (source) => {
+      const variant = structuredClone(phones[0].variants[0]);
+      variant.offers = [{ ...variant.offers[0], source }];
+
+      expect(scoreVariant(variant).total).toBeNull();
+    },
+  );
+
+  it("returns an explicit insufficient-data readiness result when performance is not a valid Catalog algorithm input", () => {
+    const variant = structuredClone(phones[0].variants[0]);
+    variant.performance = Number.POSITIVE_INFINITY;
+
+    expect(scoreVariant(variant)).toMatchObject({
+      total: null,
+      readiness: {
+        status: "insufficient_data",
+        missingFacts: ["performance"],
+        algorithmBasis: {
+          afterSales: {
+            value: 90,
+            isPlatformFact: false,
+          },
+        },
+      },
+    });
+  });
+
+  it("marks a demonstration score as demonstration while keeping the fixed after-sales value as an algorithm basis", () => {
+    expect(scoreVariant(phones[0].variants[0]).readiness).toMatchObject({
+      status: "ready",
+      demonstration: true,
+      algorithmBasis: {
+        afterSales: {
+          value: 90,
+          isPlatformFact: false,
+        },
+      },
+    });
   });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { phones } from "@/data/phones";
 
 import { buildProductFacts, fallbackInsight, getSafeOpenAIErrorDetails, parseProductInsight } from "./product-insight";
+import { hashProductFacts } from "./facts-hash";
 
 describe("AI product facts", () => {
   const facts = buildProductFacts(phones[0], phones[0].variants[0]);
@@ -25,6 +26,56 @@ describe("AI product facts", () => {
     expect(unknownFacts.lowestPrice).toBeNull();
     expect(unknownFacts.valueScore).toBeNull();
     expect(unknownFacts.provenance).toMatchObject({ status: "unknown", demonstration: false });
+  });
+
+  it.each(["catalog", "platform_sync", "unexpected", "live_platform"]) (
+    "does not admit numeric offer facts from %s into AI facts",
+    (source) => {
+      const product = structuredClone(phones[0]);
+      product.variants[0].offers = [{ ...product.variants[0].offers[0], source }];
+
+      const facts = buildProductFacts(product, product.variants[0]);
+
+      expect(facts.offers).toEqual([]);
+      expect(facts.lowestPrice).toBeNull();
+    },
+  );
+
+  it("admits AI facts field by field instead of inventing missing values", () => {
+    const product = structuredClone(phones[0]);
+    product.variants[0].offers = [{
+      ...product.variants[0].offers[0],
+      source: "verified_platform",
+      rating: Number.NaN,
+      warranty: "信息未提供",
+    }];
+
+    const facts = buildProductFacts(product, product.variants[0]);
+
+    expect(facts.offers).toEqual([expect.objectContaining({
+      price: 7999,
+      rating: null,
+      sales: 12000,
+      afterSales: null,
+    })]);
+  });
+
+  it("changes the facts hash when readiness changes", () => {
+    const baseline = buildProductFacts(phones[0], phones[0].variants[0]);
+    const changedReadinessProduct = structuredClone(phones[0]);
+    changedReadinessProduct.variants[0].offers[0].rating = Number.NaN;
+    const changedReadiness = buildProductFacts(changedReadinessProduct, changedReadinessProduct.variants[0]);
+
+    expect(hashProductFacts(changedReadiness)).not.toBe(hashProductFacts(baseline));
+  });
+
+  it("records the after-sales input as an algorithm basis rather than a platform fact", () => {
+    expect(facts.scoreReadiness.algorithmBasis.afterSales).toEqual({
+      value: 90,
+      kind: "priceai_uniform_algorithm_baseline",
+      isPlatformFact: false,
+    });
+    expect(facts.algorithmInputs.afterSales.isPlatformFact).toBe(false);
   });
 
   it("creates a deterministic fallback without invented product facts", () => {

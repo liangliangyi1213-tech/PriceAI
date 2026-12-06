@@ -51,8 +51,8 @@ describe("search presentation", () => {
     expect(presentation.catalogOfferSourceLabel(demo)).toBe("演示数据，非实时平台价格");
     expect(presentation.catalogOfferSourceLabel(platformSync)).toBe("平台同步记录，非实时平台价格");
     expect(presentation.catalogOfferSourceDisclosure([demo, platformSync])).toBe("包含不同来源的 Catalog 记录，非实时平台价格");
-    expect(presentation.catalogScoreSourceDisclosure([demo, platformSync])).toBe("评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。");
-    expect(presentation.catalogScoreSourceDisclosure([platformSync])).toBe("报价来源或事实完整度不足，暂不形成 PriceAI 评分。");
+    expect(presentation.catalogScoreSourceDisclosure([demo, platformSync])).toBe("评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。售后项使用 PriceAI 统一算法基准，不代表平台售后承诺。");
+    expect(presentation.catalogScoreSourceDisclosure([platformSync])).toBe("报价来源或事实完整度不足，暂不形成 PriceAI 评分。售后项使用 PriceAI 统一算法基准，不代表平台售后承诺。");
   });
 
   it("labels the deterministic legacy SQL seed identity as demonstration data", () => {

@@ -1,7 +1,8 @@
-import type { Product, ProductVariant } from "@/types/catalog";
+import type { Offer, Product, ProductVariant } from "@/types/catalog";
 import { getLowestOffer } from "@/lib/pricing/offers";
 import { scoreVariant } from "@/lib/scoring/value-score";
-import { canUseOfferFact, canUseOfferForAi, classifyOfferProvenance } from "@/lib/catalog/provenance";
+import { classifyOfferProvenance, getAiOfferFactReadiness, hasAnyAiOfferFact } from "@/lib/catalog/provenance";
+import { isCatalogPerformanceReady } from "@/lib/scoring/readiness";
 
 import { hashProductFacts } from "./facts-hash";
 import type {
@@ -19,6 +20,7 @@ Never invent specifications, prices, ratings, sales, platform offers, scores, wa
 Do not change or recalculate the supplied value score.
 If information is missing, do not infer it as fact.
 Respect the supplied provenance: demonstration facts are for feature demonstration, and recorded or unknown facts must not be described as verified current market facts.
+The supplied algorithmInputs and scoreReadiness describe PriceAI calculation inputs. They are not platform facts: never describe the uniform after-sales baseline as a platform warranty, after-sales score, or seller promise.
 最终输出必须使用简体中文。`;
 
 const schema = {
@@ -103,6 +105,7 @@ function logCacheFailure(operation: "read" | "write", error: unknown) {
 }
 
 export function buildProductFacts(product: Product, variant: ProductVariant): ProductFacts {
+  const score = scoreVariant(variant);
   const provenances = variant.offers.map(classifyOfferProvenance);
   const kinds = [...new Set(provenances.map((provenance) => provenance.kind))];
   const statuses = new Set(provenances.map((provenance) => provenance.trust));
@@ -116,13 +119,25 @@ export function buildProductFacts(product: Product, variant: ProductVariant): Pr
           ? "verified"
           : statuses.has("recorded")
             ? "recorded"
+          : statuses.has("live")
+            ? "live"
             : "unknown";
-  const aiOffers = variant.offers.filter(canUseOfferForAi);
+  const aiOffers = variant.offers.map((offer) => ({ offer, readiness: getAiOfferFactReadiness(offer) }))
+    .filter(({ readiness }) => hasAnyAiOfferFact(readiness));
+  const aiPriceOffers: Offer[] = aiOffers.flatMap(({ offer, readiness }) => (
+    readiness.price ? [offer] : []
+  ));
 
   return {
     productName: product.name,
     brand: product.brand,
-    valueScore: scoreVariant(variant).total,
+    valueScore: score.total,
+    scoreReadiness: score.readiness,
+    algorithmInputs: {
+      performance: isCatalogPerformanceReady(variant.performance) ? variant.performance : null,
+      performanceKind: "catalog_algorithm_input",
+      afterSales: score.readiness.algorithmBasis.afterSales,
+    },
     specs: product.specs,
     variant: {
       storage: variant.storage,
@@ -135,15 +150,16 @@ export function buildProductFacts(product: Product, variant: ProductVariant): Pr
       demonstration: provenances.some((provenance) => provenance.demonstration),
       offerKinds: kinds,
     },
-    offers: aiOffers.map((offer) => ({
+    offers: aiOffers.map(({ offer, readiness }) => ({
       platform: offer.platform,
-      price: offer.price,
-      rating: offer.rating,
-      sales: offer.sales,
-      afterSales: canUseOfferFact(offer, "warranty", "ai") ? offer.warranty : null,
+      price: readiness.price ? offer.price : null,
+      rating: readiness.rating ? offer.rating : null,
+      sales: readiness.sales ? offer.sales : null,
+      afterSales: readiness.afterSales ? offer.warranty : null,
+      readiness,
       provenance: classifyOfferProvenance(offer),
     })),
-    lowestPrice: getLowestOffer(aiOffers)?.price ?? null,
+    lowestPrice: getLowestOffer(aiPriceOffers)?.price ?? null,
   };
 }
 

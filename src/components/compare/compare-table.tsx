@@ -13,7 +13,7 @@ const rows: CompareRow[] = [
   { label: "品牌", value: (product) => product.brand },
   { label: "商品名称", value: (product) => product.name },
   { label: "当前比较规格", value: (product) => product.comparedSpecification },
-  { label: "PriceAI 评分", value: (product) => product.valueScore, bestMetric: "valueScore", bestDirection: "highest" },
+  { label: "PriceAI 评分", value: (product) => product.valueScore ?? "数据不足，暂不评分", bestMetric: "valueScore", bestDirection: "highest" },
   { label: "评分说明", value: (product) => product.scoreSourceLabel },
   { label: "已收录最低价（非实时）", value: (product) => product.lowestPrice === null ? null : formatPrice(product.lowestPrice), bestMetric: "lowestPrice", bestDirection: "lowest" },
   { label: "价格数据类型", value: (product) => product.lowestPriceSourceLabel },

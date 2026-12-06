@@ -49,6 +49,19 @@ describe("product detail decision center", () => {
     expect(html).not.toContain("来源待确认 · ¥1");
   });
 
+  it("renders an explicit no-score state when the score readiness gate rejects every offer", () => {
+    const unavailableScoreVariant = {
+      ...variant,
+      offers: variant.offers.map((offer) => ({ ...offer, source: "platform_sync" })),
+    };
+    const score = scoreVariant(unavailableScoreVariant);
+    const html = renderToStaticMarkup(<ProductDecisionHero product={product} score={score.total} variant={unavailableScoreVariant} />);
+
+    expect(score.total).toBeNull();
+    expect(html).toContain("数据不足，暂不评分");
+    expect(html).toContain("售后项使用 PriceAI 统一算法基准，不代表平台售后承诺。");
+  });
+
   it("shows only reliable offer links and keeps existing offer facts", () => {
     const html = renderToStaticMarkup(<PlatformOffers offers={variant.offers} />);
     expect(html).toMatch(/Catalog 已收录报价[\s\S]*拼多多[\s\S]*已收录最低[\s\S]*¥7,599/);

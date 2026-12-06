@@ -50,6 +50,18 @@ describe("home recommendation feed", () => {
     expect(feed.items.some((row) => daily.some((item) => item.row.product.id === row.product.id))).toBe(false);
   });
 
+  it("uses a neutral discovery reason when one product has insufficient score readiness in a mixed feed", () => {
+    const scored = structuredClone(phones[0]);
+    const unscored = structuredClone(phones[1]);
+    unscored.variants[0].offers = unscored.variants[0].offers.map((offer) => ({ ...offer, source: "platform_sync" }));
+    const rows = searchCatalog([scored, unscored], { sort: "score_desc" });
+    const highlights = buildHomeDailyHighlights(rows, 2);
+
+    expect(rows[0].valueScore).not.toBeNull();
+    expect(rows[1].valueScore).toBeNull();
+    expect(highlights[1].reason).not.toContain("PriceAI 性价比分");
+  });
+
   it("derives discovery categories from the shared registry rather than phones", () => {
     const items = buildHomeDiscoveryItems([
       rowForCategory("clothing"),

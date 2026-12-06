@@ -5,7 +5,7 @@ type PriceAIScoreProps = {
 };
 
 function getScoreLabel(score: number | null): string {
-  if (score === null) return "待评估";
+  if (score === null) return "数据不足，暂不评分";
   if (score >= 90) return "很值得买";
   if (score >= 80) return "比较值得买";
   if (score >= 70) return "可以关注";

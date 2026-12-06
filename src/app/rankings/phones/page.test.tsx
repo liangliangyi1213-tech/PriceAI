@@ -37,4 +37,21 @@ describe("phone ranking Catalog primary images", () => {
     expect(html).toContain("https://img.alicdn.com/ranking-primary.jpg");
     expect(html).toContain("暂无商品图");
   });
+
+  it("keeps an insufficient-score product after scored products and labels it without coercing it to zero", async () => {
+    const scored = phones[0];
+    const unscored = structuredClone(phones[1]);
+    unscored.variants[0].offers = unscored.variants[0].offers.map((offer) => ({ ...offer, source: "platform_sync" }));
+    mocks.getProducts.mockResolvedValue([scored, unscored]);
+    mocks.resolveCatalogImagesForProducts.mockResolvedValue([
+      { productId: scored.id, variantId: null, legacyImage: scored.image, resolution: { kind: "none", source: "none", url: null, imageId: null, platform: null } },
+      { productId: unscored.id, variantId: null, legacyImage: unscored.image, resolution: { kind: "none", source: "none", url: null, imageId: null, platform: null } },
+    ]);
+
+    const html = renderToStaticMarkup(await PhonesRankingPage());
+
+    expect(html).toContain("数据不足，暂不评分");
+    expect(html.indexOf(scored.name)).toBeLessThan(html.indexOf(unscored.name));
+    expect(html).not.toContain("· 0</span>");
+  });
 });

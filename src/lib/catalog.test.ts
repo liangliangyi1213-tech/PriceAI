@@ -23,6 +23,30 @@ describe("catalog decision logic", () => {
     const rows = phones.map((product) => ({ product, score: scoreVariant(product.variants[0]).total }));
     expect(sortProducts(rows, "price")[0].product.slug).toBe("xiaomi-redmi-k80");
   });
+  it("keeps insufficient scores after valid scores with deterministic source ordering", () => {
+    const insufficientFirst = structuredClone(phones[0]);
+    insufficientFirst.variants[0].offers = [{
+      ...insufficientFirst.variants[0].offers[0],
+      source: "platform_sync",
+    }];
+    const insufficientSecond = structuredClone(phones[1]);
+    insufficientSecond.variants[0].offers = [{
+      ...insufficientSecond.variants[0].offers[0],
+      source: "platform_sync",
+    }];
+    const valid = structuredClone(phones[2]);
+    const rows = [
+      { product: insufficientFirst, score: scoreVariant(insufficientFirst.variants[0]).total },
+      { product: valid, score: scoreVariant(valid.variants[0]).total },
+      { product: insufficientSecond, score: scoreVariant(insufficientSecond.variants[0]).total },
+    ];
+
+    expect(sortProducts(rows, "recommended").map(({ product }) => product.slug)).toEqual([
+      valid.slug,
+      insufficientFirst.slug,
+      insufficientSecond.slug,
+    ]);
+  });
   it("does not present an unknown offer as the ranking comparison price", () => {
     const product = structuredClone(phones[0]);
     product.variants[0].offers.push({

@@ -31,7 +31,7 @@ describe("buildCompareProducts", () => {
       lowestPricePlatform: "拼多多",
       comparedSpecification: "256GB · 黑色 · 国行 · 全新",
       lowestPriceSourceLabel: "演示数据，非实时平台价格",
-      scoreSourceLabel: "评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。",
+      scoreSourceLabel: "评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。售后项使用 PriceAI 统一算法基准，不代表平台售后承诺。",
       offerCount: 6,
     });
   });

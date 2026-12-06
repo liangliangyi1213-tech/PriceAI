@@ -20,7 +20,7 @@ describe("ProductFacts hash", () => {
   it("changes when a platform offer price changes", () => {
     const changedPriceFacts = {
       ...facts,
-      offers: facts.offers.map((offer, index) => (index === 0 ? { ...offer, price: offer.price + 1 } : offer)),
+      offers: facts.offers.map((offer, index) => (index === 0 ? { ...offer, price: (offer.price ?? 0) + 1 } : offer)),
     };
 
     expect(hashProductFacts(changedPriceFacts)).not.toBe(hashProductFacts(facts));

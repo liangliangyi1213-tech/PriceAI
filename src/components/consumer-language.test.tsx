@@ -26,4 +26,16 @@ describe("consumer-facing Chinese labels", () => {
     expect(html).toContain("¥7,599");
     expect(html).not.toMatch(/Rating|Sales|Offer|CPU/);
   });
+
+  it("renders an unavailable score as data-insufficient rather than zero", () => {
+    const unavailable = structuredClone(phones[0]);
+    unavailable.id = "unavailable-score";
+    unavailable.slug = "unavailable-score";
+    unavailable.variants[0].offers = unavailable.variants[0].offers.map((offer) => ({ ...offer, source: "platform_sync" }));
+    const products = buildCompareProducts([phones[0], unavailable], [phones[0].slug, unavailable.slug]);
+    const html = renderToStaticMarkup(<CompareTable products={products} />);
+
+    expect(html).toContain("数据不足，暂不评分");
+    expect(html).not.toContain(">0</span>");
+  });
 });

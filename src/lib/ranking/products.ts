@@ -23,10 +23,17 @@ export function getRankingPriceOffer(product: Product): Offer | undefined {
 }
 
 export function sortProducts(rows: Array<{ product: Product; score: number | null }>, mode: SortMode) {
-  return [...rows].sort((left, right) => {
-    if (mode === "price") return compareNullable(metric(left.product, "price", "sort"), metric(right.product, "price", "sort"), "asc");
-    if (mode === "rating") return compareNullable(metric(left.product, "rating", "sort"), metric(right.product, "rating", "sort"), "desc");
-    if (mode === "sales") return compareNullable(metric(left.product, "sales", "sort"), metric(right.product, "sales", "sort"), "desc");
-    return compareNullable(left.score, right.score, "desc");
-  });
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((left, right) => {
+      const comparison = mode === "price"
+        ? compareNullable(metric(left.row.product, "price", "sort"), metric(right.row.product, "price", "sort"), "asc")
+        : mode === "rating"
+          ? compareNullable(metric(left.row.product, "rating", "sort"), metric(right.row.product, "rating", "sort"), "desc")
+          : mode === "sales"
+            ? compareNullable(metric(left.row.product, "sales", "sort"), metric(right.row.product, "sales", "sort"), "desc")
+            : compareNullable(left.row.score, right.row.score, "desc");
+      return comparison || left.index - right.index;
+    })
+    .map(({ row }) => row);
 }

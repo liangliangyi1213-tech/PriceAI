@@ -117,6 +117,27 @@ export function canUseOfferForAi(offer: Offer): boolean {
     && canUseOfferFact(offer, "sales", "ai");
 }
 
+export type AiOfferFactReadiness = Readonly<{
+  price: boolean;
+  rating: boolean;
+  sales: boolean;
+  afterSales: boolean;
+}>;
+
+/** Resolves each AI fact independently; unavailable facts remain null rather than becoming defaults. */
+export function getAiOfferFactReadiness(offer: Offer): AiOfferFactReadiness {
+  return {
+    price: canUseOfferFact(offer, "price", "ai"),
+    rating: canUseOfferFact(offer, "rating", "ai"),
+    sales: canUseOfferFact(offer, "sales", "ai"),
+    afterSales: canUseOfferFact(offer, "warranty", "ai"),
+  };
+}
+
+export function hasAnyAiOfferFact(readiness: AiOfferFactReadiness): boolean {
+  return readiness.price || readiness.rating || readiness.sales || readiness.afterSales;
+}
+
 export function canUseOfferForCompare(offer: Offer): boolean {
   return canUseOfferFact(offer, "price", "compare");
 }

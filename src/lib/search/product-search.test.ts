@@ -333,6 +333,19 @@ describe("searchCatalog", () => {
     expect(searchCatalog([first, second], { sort: "rating_desc" }).every((row) => row.rating === null)).toBe(true);
   });
 
+  it("places products with insufficient score readiness after scored products with a stable catalog-order tie-break", () => {
+    const scored = structuredClone(phones[0]);
+    const firstUnscored = structuredClone(phones[1]);
+    const secondUnscored = structuredClone(phones[2]);
+    firstUnscored.variants[0].offers = [{ ...firstUnscored.variants[0].offers[0], source: "platform_sync" }];
+    secondUnscored.variants[0].performance = Number.NaN;
+
+    const rows = searchCatalog([scored, firstUnscored, secondUnscored], { sort: "score_desc" });
+
+    expect(rows.map((row) => row.product.id)).toEqual([scored.id, firstUnscored.id, secondUnscored.id]);
+    expect(rows.slice(1).every((row) => row.valueScore === null)).toBe(true);
+  });
+
   it("keeps products without valid offers unpriced and last in offer-based sorting", () => {
     const rows = searchCatalog([productWithoutOffers(), phones[0]], { sort: "price_asc" });
 
