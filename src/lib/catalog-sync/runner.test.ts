@@ -58,7 +58,9 @@ describe("CatalogSyncRunner", () => {
       .runCatalogSync({ platform: "pdd", query: "推荐商品池", dryRun: true });
 
     expect(result.preview.matchedCount).toBe(0);
-    expect(result.preview.unmatchedCount).toBe(1);
+    expect(result.preview.unmatchedCount).toBe(0);
+    expect(result.preview.rejectedCount).toBe(1);
+    expect(result.preview.rejectedItems[0]?.reason).toBe("来源未通过 Catalog Sync 信任审核。");
     expect(result.preview.offerUpserts).toBe(0);
     expect(result.preview.priceHistorySnapshots).toBe(0);
   });
@@ -120,13 +122,13 @@ describe("CatalogSyncRunner", () => {
     const mixed: PlatformAdapter = {
       id: "mock",
       searchProducts: vi.fn().mockResolvedValue([
-        { platform: "jd", externalProductId: "apple-iphone-16-pro", externalVariantId: "valid", title: "Apple iPhone 16 Pro 256GB 黑色", price: 7599, shopName: "商城", rating: 4.9, sales: 100, productUrl: "https://example.test/a", variantEvidence: { source: "structured", attributes: { storage: "256GB", color: "黑色", region: "国行", condition: "全新" } } },
+        { provenance: "mock", platform: "jd", externalProductId: "apple-iphone-16-pro", externalVariantId: "valid", title: "Apple iPhone 16 Pro 256GB 黑色", price: 7599, shopName: "商城", rating: 4.9, sales: 100, productUrl: "https://example.test/a", variantEvidence: { source: "structured", attributes: { storage: "256GB", color: "黑色", region: "国行", condition: "全新" } } },
         { platform: "jd", externalProductId: "unknown", externalVariantId: "unknown", title: "Unknown Phone 256GB 黑色", price: 1000, shopName: "商城", rating: 4.9, sales: 100, productUrl: "https://example.test/b" },
         { platform: "jd", externalProductId: "apple-iphone-16-pro", externalVariantId: "bad", title: "Apple iPhone 16 Pro 256GB 黑色", price: -1, shopName: "商城", rating: 4.9, sales: 100, productUrl: "https://example.test/c" },
       ]),
     };
     const result = await createCatalogSyncRunner({ products: phones, writer: syncWriter, runRepository: runRepository(), getAdapter: () => mixed }).runCatalogSync({ platform: "mock", query: "phone", dryRun: false });
-    expect(result.preview).toMatchObject({ matchedCount: 1, unmatchedCount: 1, rejectedCount: 1, offerUpserts: 1 });
+    expect(result.preview).toMatchObject({ matchedCount: 1, unmatchedCount: 0, rejectedCount: 2, offerUpserts: 1 });
     expect(syncWriter.upsertOffer).toHaveBeenCalledTimes(1);
   });
 

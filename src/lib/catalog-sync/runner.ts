@@ -17,9 +17,7 @@ export class CatalogSyncObservabilityError extends Error {
 }
 
 function makePreview(platform: PlatformAdapterId, query: string, fetchedCount: number, plan: ReturnType<typeof buildCatalogSyncPlan>): CatalogSyncPreview {
-  const writableMatches = plan.matchedOffers.filter(({ normalized }) =>
-    normalized.rating !== null && normalized.sales !== null && normalized.productUrl !== null,
-  );
+  const writableMatches = plan.matchedOffers;
   return {
     platform, query, fetchedCount, matchedCount: plan.summary.matched, unmatchedCount: plan.summary.unmatched,
     ambiguousCount: plan.summary.ambiguous, rejectedCount: plan.summary.rejected,
@@ -70,7 +68,7 @@ export function createCatalogSyncRunner({
         try { await runRepository.failCatalogSyncRun(run.id, { code: safe.name, summary: safe.message, ...finish() }); } catch { throw new CatalogSyncObservabilityError(); }
         throw safe;
       }
-      const plan = buildCatalogSyncPlan(fetched, products, input.collectedAt);
+      const plan = buildCatalogSyncPlan(fetched, products, input.collectedAt, input.platform);
       const preview = makePreview(input.platform, input.query, fetched.length, plan);
       const syncResult = input.dryRun ? undefined : await createCatalogSyncService({ writer, products }).persistPlan(plan);
       const writeFailureCount = syncResult?.writeFailures.length ?? 0;

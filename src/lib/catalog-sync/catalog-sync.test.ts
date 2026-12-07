@@ -9,6 +9,7 @@ import { buildCatalogSyncPlan, createCatalogSyncService, createOfferIdentity, no
 import type { CatalogSyncWriter } from "./types";
 
 const valid = {
+  provenance: "mock" as const,
   platform: "jd" as const,
   externalProductId: "apple-iphone-16-pro",
   externalVariantId: "apple-iphone-16-pro-256-black",
@@ -31,7 +32,7 @@ describe("catalog sync normalization and matching", () => {
     const normalized = normalizePlatformSearchResult(valid, "2026-09-01T00:00:00.000Z");
     expect(normalized.ok).toBe(true);
     if (!normalized.ok) return;
-    expect(normalized.value).toMatchObject({ provenance: "unknown", brand: "Apple", model: "iPhone 16 Pro", storage: "256GB", color: "黑色", shopName: "京东自营" });
+    expect(normalized.value).toMatchObject({ provenance: "mock", brand: "Apple", model: "iPhone 16 Pro", storage: "256GB", color: "黑色", shopName: "京东自营" });
   });
 
   it("rejects invalid prices and safely removes invalid URLs", () => {
@@ -53,6 +54,33 @@ describe("catalog sync normalization and matching", () => {
 
     expect(normalized.ok).toBe(true);
     if (normalized.ok) expect(normalized.value.sales).toBeNull();
+  });
+
+  it("fails closed for unknown provenance with a dry-run-visible reason", () => {
+    const plan = buildCatalogSyncPlan([{ ...valid, provenance: "unknown" }], phones);
+    expect(plan.matchedOffers).toHaveLength(0);
+    expect(plan.rejectedItems[0]?.reason).toBe("来源未通过 Catalog Sync 信任审核。");
+  });
+
+  it("requires structured evidence and an external variant id for live Catalog writes", () => {
+    const noVariantId = buildCatalogSyncPlan([{ ...valid, provenance: "live_platform", externalVariantId: undefined }], phones);
+    const noStructuredEvidence = buildCatalogSyncPlan([{ ...valid, provenance: "live_platform", variantEvidence: undefined }], phones);
+    expect(noVariantId.matchedOffers).toHaveLength(0);
+    expect(noVariantId.rejectedItems[0]?.reason).toBe("缺少平台 SKU 标识。");
+    expect(noStructuredEvidence.matchedOffers).toHaveLength(0);
+    expect(noStructuredEvidence.unmatchedItems).toHaveLength(1);
+  });
+
+  it("requires a secure external product URL for platform persistence", () => {
+    const plan = buildCatalogSyncPlan([{ ...valid, provenance: "live_platform", productUrl: "http://example.test/item" }], phones);
+    expect(plan.matchedOffers).toHaveLength(0);
+    expect(plan.rejectedItems[0]?.reason).toBe("缺少有效的 HTTPS 商品链接。");
+  });
+
+  it("rejects a live result whose marketplace identity differs from the adapter", () => {
+    const plan = buildCatalogSyncPlan([{ ...valid, provenance: "live_platform", platform: "pdd" }], phones, undefined, "jd");
+    expect(plan.matchedOffers).toHaveLength(0);
+    expect(plan.rejectedItems[0]?.reason).toBe("平台身份与请求适配器不一致。");
   });
 
   it("does not confuse iPhone 16 Pro with iPhone 16 or 256GB with 512GB", () => {
