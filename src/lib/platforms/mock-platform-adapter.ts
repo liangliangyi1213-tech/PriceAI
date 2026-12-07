@@ -37,8 +37,8 @@ function normalizeOffer(product: Product, variant: ProductVariant, offer: Offer)
     originalPrice: offer.originalPrice,
     imageUrl: product.image,
     shopName: offer.seller,
-    sales: offer.sales,
-    rating: offer.rating,
+    sales: offer.sales ?? undefined,
+    rating: offer.rating ?? undefined,
     promotion: offer.originalPrice === undefined ? undefined : { originalPrice: offer.originalPrice },
     productUrl,
     variantEvidence: {

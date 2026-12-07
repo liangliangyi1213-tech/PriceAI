@@ -6,6 +6,7 @@ import type {
   PriceHistoryStats,
   PriceHistoryViewModel,
 } from "./types";
+import type { OfferProvenanceKind } from "@/lib/catalog/provenance-contract";
 
 function isRenderablePoint(point: PriceHistoryPoint): boolean {
   return Number.isFinite(point.price) && point.price >= 0 && Number.isFinite(Date.parse(point.recordedAt));
@@ -15,7 +16,6 @@ function formatPrice(price: number): string {
   return `¥${price.toLocaleString("zh-CN")}`;
 }
 
-const demonstrationSourcePattern = /(^|[-_])(mock|seed|demo)([-_]|$)/i;
 const publicPlatformLabels: Readonly<Record<string, string>> = {
   jd: "京东",
   jingdong: "京东",
@@ -29,13 +29,33 @@ const publicPlatformLabels: Readonly<Record<string, string>> = {
   天猫: "天猫",
 };
 
-function isDemonstrationSource(source: string): boolean {
-  return demonstrationSourcePattern.test(source.trim());
+function historySourceLabel(source: OfferProvenanceKind): string {
+  if (source === "mock" || source === "seed") return "演示数据";
+  if (source === "platform_sync") return "平台同步记录";
+  if (source === "verified_platform") return "已核验平台记录";
+  if (source === "live_platform") return "平台实时采集记录";
+  if (source === "catalog") return "已收录来源";
+  return "来源未确认";
 }
 
-function displayPlatform(source: string): string {
-  if (isDemonstrationSource(source)) return "演示数据";
-  return publicPlatformLabels[source.trim().toLowerCase()] ?? "已收录来源";
+function displayPlatform(point: PriceHistoryPoint): string {
+  if (point.source === "verified_platform") {
+    return publicPlatformLabels[point.platform.trim().toLowerCase()] ?? historySourceLabel(point.source);
+  }
+  return historySourceLabel(point.source);
+}
+
+function provenanceForHistory(points: readonly PriceHistoryPoint[]): PriceHistoryViewModel["provenance"] {
+  const sources = new Set(points.map((point) => point.source));
+  if (sources.size === 0) return { kind: "unknown", disclosure: null };
+  if (sources.size > 1) return { kind: "mixed", disclosure: "包含不同来源的历史记录，非实时平台历史价格。" };
+  const source = points[0].source;
+  if (source === "mock" || source === "seed") return { kind: "demonstration", disclosure: "演示历史数据，仅用于功能展示，不代表真实平台历史价格走势。" };
+  if (source === "platform_sync") return { kind: "platform_sync", disclosure: "平台同步历史记录，非实时平台历史价格。" };
+  if (source === "verified_platform") return { kind: "verified_platform", disclosure: "已核验平台历史记录，非实时平台历史价格。" };
+  if (source === "live_platform") return { kind: "live_platform", disclosure: "平台实时采集历史记录，仅代表采集时结果，不代表当前实时平台价格。" };
+  if (source === "catalog") return { kind: "catalog", disclosure: "已收录历史记录，非实时平台历史价格。" };
+  return { kind: "unknown", disclosure: "来源未确认的历史记录，仅供参考，不代表实时平台历史价格。" };
 }
 
 export function getPriceHistoryJudgment(
@@ -72,19 +92,15 @@ export function buildPriceHistoryViewModel(history: PriceHistoryPoint[]): PriceH
   const lastIndex = validHistory.length - 1;
   const points: PriceHistoryChartPoint[] = validHistory.map((point, index) => ({
     ...point,
-    displayPlatform: displayPlatform(point.platform),
+    displayPlatform: displayPlatform(point),
     isCurrent: index === lastIndex,
     isHistoricalLow: stats.historicalLow !== null && point.price === stats.historicalLow,
   }));
-  const isDemonstration = validHistory.some((point) => isDemonstrationSource(point.platform));
-
   return {
     points,
     stats,
     judgment,
-    provenance: isDemonstration
-      ? { kind: "demonstration", disclosure: "演示历史数据，仅用于功能展示，不代表真实平台历史价格走势。" }
-      : { kind: "recorded", disclosure: null },
+    provenance: provenanceForHistory(validHistory),
     summary: buildSummary(stats, judgment),
   };
 }

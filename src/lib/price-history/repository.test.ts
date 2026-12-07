@@ -17,7 +17,7 @@ import {
 describe("price history repository", () => {
   it("queries a variant history with date range and ascending time ordering", async () => {
     const order = vi.fn().mockResolvedValue({ data: [{
-      id: "history-1", product_id: "product-1", variant_id: "variant-1", platform: "market", external_offer_id: null,
+      id: "history-1", product_id: "product-1", variant_id: "variant-1", platform: "market", source: "unknown", external_offer_id: null,
       price: 100, original_price: null, currency: "CNY", recorded_at: "2026-08-01T00:00:00Z", created_at: "2026-08-01T00:00:01Z",
     }], error: null });
     const lte = vi.fn(() => ({ order }));
@@ -55,6 +55,7 @@ describe("price history repository", () => {
       product_id: "product-1",
       variant_id: "variant-1",
       platform: "future-platform",
+      source: "unknown",
       price: 100,
       currency: "CNY",
     }));

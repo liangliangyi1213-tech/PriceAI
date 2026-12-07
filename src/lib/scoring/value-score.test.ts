@@ -29,6 +29,17 @@ describe("scoreVariant provenance readiness", () => {
     expect(scoreVariant(variant).total).toBeNull();
   });
 
+  it.each(["rating", "sales"] as const)("returns an explicit no-score state when verified %s is absent", (fact) => {
+    const variant = structuredClone(phones[0].variants[0]);
+    variant.offers = [{ ...variant.offers[0], source: "verified_platform", [fact]: null }];
+
+    expect(scoreVariant(variant)).toMatchObject({
+      total: null,
+      reason: "数据不足，暂不评分",
+      readiness: { status: "insufficient_data" },
+    });
+  });
+
   it("does not grant platform_sync an implicit scoring identity", () => {
     const variant = structuredClone(phones[0].variants[0]);
     variant.offers = [{ ...variant.offers[0], source: "platform_sync" }];

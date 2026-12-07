@@ -1,1 +1,33 @@
-import type{Product}from"@/types/catalog";import type{CatalogRow,VariantRow,OfferRow}from"@/lib/supabase/database.types";export const mapCatalog=(products:CatalogRow[],variants:VariantRow[],offers:OfferRow[]):Product[]=>products.map(p=>({...p,variants:variants.filter(v=>v.product_id===p.id).map(v=>({id:v.id,productId:v.product_id,storage:v.storage,color:v.color,region:v.region,condition:v.condition,performance:v.performance,offers:offers.filter(o=>o.variant_id===v.id).map(o=>({id:o.id,variantId:o.variant_id,platform:o.platform,seller:o.seller,title:o.title,price:Number(o.price),originalPrice:o.original_price===null?undefined:Number(o.original_price),rating:Number(o.rating),sales:o.sales,shipping:o.shipping,warranty:o.warranty,url:o.url,updatedAt:o.updated_at,matchConfidence:Number(o.match_confidence),source:o.source}))}))}));
+import type { Product } from "@/types/catalog";
+import type { CatalogRow, OfferRow, VariantRow } from "@/lib/supabase/database.types";
+import { normalizeOfferProvenanceKind } from "./provenance-contract";
+
+export const mapCatalog = (products: CatalogRow[], variants: VariantRow[], offers: OfferRow[]): Product[] => products.map((product) => ({
+  ...product,
+  variants: variants.filter((variant) => variant.product_id === product.id).map((variant) => ({
+    id: variant.id,
+    productId: variant.product_id,
+    storage: variant.storage,
+    color: variant.color,
+    region: variant.region,
+    condition: variant.condition,
+    performance: variant.performance,
+    offers: offers.filter((offer) => offer.variant_id === variant.id).map((offer) => ({
+      id: offer.id,
+      variantId: offer.variant_id,
+      platform: offer.platform,
+      seller: offer.seller,
+      title: offer.title,
+      price: Number(offer.price),
+      originalPrice: offer.original_price === null ? undefined : Number(offer.original_price),
+      rating: offer.rating === null ? null : Number(offer.rating),
+      sales: offer.sales,
+      shipping: offer.shipping,
+      warranty: offer.warranty,
+      url: offer.url,
+      updatedAt: offer.updated_at,
+      matchConfidence: Number(offer.match_confidence),
+      source: normalizeOfferProvenanceKind(offer.source),
+    })),
+  })),
+}));

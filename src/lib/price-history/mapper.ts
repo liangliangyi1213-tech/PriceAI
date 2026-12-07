@@ -1,4 +1,5 @@
 import type { PriceHistoryRow } from "@/lib/supabase/database.types";
+import { normalizeOfferProvenanceKind } from "@/lib/catalog/provenance-contract";
 
 import type { PriceHistoryPoint } from "./types";
 
@@ -34,6 +35,7 @@ export function mapPriceHistoryRow(row: PriceHistoryRow): PriceHistoryPoint | nu
     productId: row.product_id,
     variantId: row.variant_id,
     platform: row.platform,
+    source: normalizeOfferProvenanceKind(row.source),
     externalOfferId: row.external_offer_id,
     price,
     originalPrice: originalPrice !== null && Number.isFinite(originalPrice) && originalPrice >= 0 ? originalPrice : null,

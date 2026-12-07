@@ -9,7 +9,7 @@ export type { VariantScore } from "./types";
 export function scoreVariant(variant: ProductVariant): VariantScore {
   const offer = getLowestOffer(getScoreReadyOffers(variant));
   const readiness = getScoreReadiness(variant, offer);
-  if (!offer || readiness.status !== "ready") {
+  if (!offer || readiness.status !== "ready" || offer.rating === null || offer.sales === null) {
     return { total: null, reason: "数据不足，暂不评分", readiness };
   }
 

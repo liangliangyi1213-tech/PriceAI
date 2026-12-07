@@ -24,17 +24,23 @@ describe("SupabaseCatalogSyncWriter", () => {
     expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ offer_identity: "jd:variant-1", price: 7599, variant_id: "variant-1", source: "mock" }), { onConflict: "offer_identity" });
   });
 
-  it("refuses to persist a provider indicator as ordinary sales", async () => {
-    const upsert = vi.fn();
+  it("persists genuinely absent marketplace facts as null without converting indicators into sales", async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
     const from = vi.fn(() => ({ upsert }));
     mocks.getCatalogSyncWriteClient.mockReturnValue({ from });
 
     await expect(new SupabaseCatalogSyncWriter().upsertOffer({
       ...input,
-      normalized: { ...input.normalized, sales: null },
-    })).rejects.toMatchObject({ name: "CatalogSyncRepositoryError" });
+      normalized: { ...input.normalized, rating: null, sales: null },
+    })).resolves.toBeUndefined();
     expect(from).toHaveBeenCalledWith("offers");
-    expect(upsert).not.toHaveBeenCalled();
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({
+      rating: null,
+      sales: null,
+      shipping: null,
+      warranty: null,
+      source: "mock",
+    }), { onConflict: "offer_identity" });
   });
 
   it("does not add a same-price snapshot inside the one-hour window", async () => {
@@ -55,7 +61,7 @@ describe("SupabaseCatalogSyncWriter", () => {
     const limit = vi.fn(() => ({ maybeSingle })); const order = vi.fn(() => ({ limit })); const eqTwo = vi.fn(() => ({ order })); const eqOne = vi.fn(() => ({ eq: eqTwo }));
     mocks.getCatalogSyncWriteClient.mockReturnValue({ from: vi.fn(() => ({ select: vi.fn(() => ({ eq: eqOne })), insert })) });
     await expect(new SupabaseCatalogSyncWriter().recordPriceSnapshotIfNeeded(input)).resolves.toEqual({ recorded: true });
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ external_offer_id: "jd:variant-1", platform: "mock", price: 7599 }));
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ external_offer_id: "jd:variant-1", platform: "mock", source: "mock", price: 7599 }));
     expect(insert.mock.calls[0][0]).not.toHaveProperty("sales");
   });
 });

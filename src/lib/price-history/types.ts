@@ -1,8 +1,11 @@
+import type { OfferProvenanceKind } from "@/lib/catalog/provenance-contract";
+
 export type PriceHistoryPoint = {
   id: string;
   productId: string;
   variantId: string;
   platform: string;
+  source: OfferProvenanceKind;
   externalOfferId: string | null;
   price: number;
   originalPrice: number | null;
@@ -30,6 +33,7 @@ export type PriceSnapshotInput = {
   productId: string;
   variantId: string;
   platform: string;
+  source?: OfferProvenanceKind;
   externalOfferId?: string | null;
   price: number;
   originalPrice?: number | null;
@@ -44,7 +48,7 @@ export type PriceHistoryChartPoint = PriceHistoryPoint & {
 };
 
 export type PriceHistoryProvenance = {
-  kind: "demonstration" | "recorded";
+  kind: "demonstration" | "catalog" | "platform_sync" | "verified_platform" | "live_platform" | "unknown" | "mixed";
   disclosure: string | null;
 };
 

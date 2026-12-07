@@ -7,6 +7,7 @@ import { mapPriceHistoryRow } from "./mapper";
 import { calculatePriceHistoryStats } from "./stats";
 import type { PriceHistoryPoint, PriceHistoryRange, PriceHistoryStats, PriceSnapshotInput } from "./types";
 import { getPriceHistoryWriteClient } from "./write-client";
+import { normalizeOfferProvenanceKind } from "@/lib/catalog/provenance-contract";
 
 export class PriceHistoryRepositoryError extends Error {
   constructor(message: string) {
@@ -44,6 +45,7 @@ export async function recordPriceSnapshot(input: PriceSnapshotInput): Promise<vo
       product_id: input.productId,
       variant_id: input.variantId,
       platform: input.platform,
+      source: normalizeOfferProvenanceKind(input.source),
       external_offer_id: input.externalOfferId ?? null,
       price: input.price,
       original_price: input.originalPrice ?? null,

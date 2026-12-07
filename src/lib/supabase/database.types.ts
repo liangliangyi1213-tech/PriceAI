@@ -10,10 +10,10 @@ export type VariantRow = {
 
 export type OfferRow = {
   id: string; variant_id: string; platform: string; seller: string; title: string;
-  price: number; original_price: number | null; rating: number; sales: number;
-  shipping: string; warranty: string; url: string; updated_at: string;
+  price: number; original_price: number | null; rating: number | null; sales: number | null;
+  shipping: string | null; warranty: string | null; url: string; updated_at: string;
   match_confidence: number; offer_identity?: string; external_product_id?: string | null;
-  external_variant_id?: string | null; last_seen_at?: string | null; source?: string;
+  external_variant_id?: string | null; last_seen_at?: string | null; source?: string | null;
 };
 
 export type ProductInsightRow = {
@@ -24,7 +24,7 @@ export type ProductInsightRow = {
 export type PriceHistoryRow = {
   id: string; product_id: string; variant_id: string; platform: string;
   external_offer_id: string | null; price: number | string;
-  original_price: number | string | null; currency: string; recorded_at: string;
+  original_price: number | string | null; currency: string; recorded_at: string; source: string | null;
   created_at: string;
 };
 

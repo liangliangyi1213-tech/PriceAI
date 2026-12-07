@@ -18,20 +18,20 @@ function logFailure(operation: "offer_upsert" | "snapshot", error: unknown): voi
   });
 }
 
-function requiredMetadata(input: CatalogSyncWriteInput): { rating: number; sales: number; url: string } {
-  const { rating, sales, productUrl } = input.normalized;
-  if (rating === null || sales === null || !productUrl) throw new CatalogSyncRepositoryError("平台商品缺少写入目录所需的公开字段。");
-  return { rating, sales, url: productUrl };
+function requiredListingMetadata(input: CatalogSyncWriteInput): { url: string } {
+  const { productUrl } = input.normalized;
+  if (!productUrl) throw new CatalogSyncRepositoryError("平台商品缺少写入目录所需的公开链接。");
+  return { url: productUrl };
 }
 
 function rowFor(input: CatalogSyncWriteInput) {
   const { normalized, variant, offerIdentity } = input;
-  const metadata = requiredMetadata(input);
+  const metadata = requiredListingMetadata(input);
   return {
     id: `sync:${offerIdentity}`, offer_identity: offerIdentity, variant_id: variant.id, platform: normalized.platform,
     external_product_id: normalized.externalProductId, external_variant_id: normalized.externalVariantId,
     seller: normalized.shopName, title: normalized.title, price: normalized.price, original_price: normalized.originalPrice,
-    rating: metadata.rating, sales: metadata.sales, shipping: "信息未提供", warranty: "信息未提供", url: metadata.url,
+    rating: normalized.rating, sales: normalized.sales, shipping: null, warranty: null, url: metadata.url,
     updated_at: normalized.collectedAt, last_seen_at: normalized.collectedAt,
     source: normalized.provenance === "mock" ? "mock" : "platform_sync", match_confidence: 1,
   };
@@ -53,7 +53,8 @@ export class SupabaseCatalogSyncWriter implements CatalogSyncWriter {
       if (latestError) throw latestError;
       const elapsed = latest ? Date.parse(input.normalized.collectedAt) - Date.parse(latest.recorded_at) : Number.POSITIVE_INFINITY;
       if (latest && Number(latest.price) === input.normalized.price && Number(latest.original_price ?? 0) === Number(input.normalized.originalPrice ?? 0) && elapsed >= 0 && elapsed < SNAPSHOT_DEDUPE_WINDOW_MS) return { recorded: false };
-      const { error } = await client.from("price_history").insert({ product_id: input.product.id, variant_id: input.variant.id, platform: input.normalized.provenance === "mock" ? "mock" : input.normalized.platform, external_offer_id: input.offerIdentity, price: input.normalized.price, original_price: input.normalized.originalPrice, currency: input.normalized.currency, recorded_at: input.normalized.collectedAt });
+      const source = input.normalized.provenance === "mock" ? "mock" : "platform_sync";
+      const { error } = await client.from("price_history").insert({ product_id: input.product.id, variant_id: input.variant.id, platform: input.normalized.provenance === "mock" ? "mock" : input.normalized.platform, source, external_offer_id: input.offerIdentity, price: input.normalized.price, original_price: input.normalized.originalPrice, currency: input.normalized.currency, recorded_at: input.normalized.collectedAt });
       if (error) throw error;
       return { recorded: true };
     } catch (error) { logFailure("snapshot", error); throw new CatalogSyncRepositoryError("记录价格历史失败。"); }

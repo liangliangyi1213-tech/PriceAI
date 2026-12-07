@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { buildPriceHistoryViewModel, getPriceHistoryJudgment } from "./presentation";
+import type { OfferProvenanceKind } from "@/lib/catalog/provenance-contract";
 import type { PriceHistoryPoint } from "./types";
 
-const point = (price: number, recordedAt: string, platform = "mock-marketplace"): PriceHistoryPoint => ({
+const point = (price: number, recordedAt: string, platform = "mock-marketplace", source: OfferProvenanceKind = "mock"): PriceHistoryPoint => ({
   id: `${price}-${recordedAt}`,
   productId: "product",
   variantId: "variant",
   platform,
+  source,
   externalOfferId: null,
   price,
   originalPrice: null,
@@ -37,12 +39,32 @@ describe("price history presentation", () => {
 
   it("uses neutral public labels for recorded sources without exposing internal identifiers", () => {
     const view = buildPriceHistoryViewModel([
-      point(100, "2026-08-01T00:00:00Z", "taobao"),
-      point(90, "2026-08-02T00:00:00Z", "internal-provider-42"),
+      point(100, "2026-08-01T00:00:00Z", "taobao", "catalog"),
+      point(90, "2026-08-02T00:00:00Z", "internal-provider-42", "catalog"),
     ]);
 
-    expect(view.provenance).toEqual({ kind: "recorded", disclosure: null });
-    expect(view.points.map((item) => item.displayPlatform)).toEqual(["淘宝", "已收录来源"]);
+    expect(view.provenance).toEqual({ kind: "catalog", disclosure: "已收录历史记录，非实时平台历史价格。" });
+    expect(view.points.map((item) => item.displayPlatform)).toEqual(["已收录来源", "已收录来源"]);
+  });
+
+  it("labels synchronized and unknown history by durable provenance rather than platform text", () => {
+    const synchronized = buildPriceHistoryViewModel([
+      point(100, "2026-08-01T00:00:00Z", "taobao", "platform_sync"),
+    ]);
+    const unknown = buildPriceHistoryViewModel([
+      point(100, "2026-08-01T00:00:00Z", "taobao", "unknown"),
+    ]);
+
+    expect(synchronized.provenance).toEqual({
+      kind: "platform_sync",
+      disclosure: "平台同步历史记录，非实时平台历史价格。",
+    });
+    expect(synchronized.points[0].displayPlatform).toBe("平台同步记录");
+    expect(unknown.provenance).toEqual({
+      kind: "unknown",
+      disclosure: "来源未确认的历史记录，仅供参考，不代表实时平台历史价格。",
+    });
+    expect(unknown.points[0].displayPlatform).toBe("来源未确认");
   });
 
   it("labels a current historical-low price as near low", () => {

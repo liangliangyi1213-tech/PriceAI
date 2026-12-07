@@ -1,13 +1,7 @@
 import type { Offer } from "@/types/catalog";
+import { normalizeOfferProvenanceKind, type OfferProvenanceKind } from "./provenance-contract";
 
-export type OfferProvenanceKind =
-  | "mock"
-  | "seed"
-  | "catalog"
-  | "platform_sync"
-  | "verified_platform"
-  | "live_platform"
-  | "unknown";
+export type { OfferProvenanceKind } from "./provenance-contract";
 
 export type OfferProvenanceTrust = "demonstration" | "recorded" | "verified" | "live" | "unknown";
 export type FactUsage = "display" | "sort" | "filter" | "score" | "ai" | "compare";
@@ -19,23 +13,13 @@ export type CanonicalOfferProvenance = Readonly<{
   demonstration: boolean;
 }>;
 
-const knownSources = new Set<OfferProvenanceKind>([
-  "mock",
-  "seed",
-  "catalog",
-  "platform_sync",
-  "verified_platform",
-  "live_platform",
-  "unknown",
-]);
-
 const legacySeedFingerprints = new Map([
   ["京东", { suffix: "jd", seller: "品牌旗舰店", title: "官方正品" }],
   ["淘宝", { suffix: "tb", seller: "官方旗舰店", title: "官方正品" }],
   ["拼多多", { suffix: "pdd", seller: "百亿补贴", title: "正品补贴" }],
 ]);
 
-function normalizedSource(source: string | undefined): string {
+function normalizedSource(source: string | null | undefined): string {
   return source?.trim().toLowerCase() ?? "";
 }
 
@@ -63,9 +47,7 @@ export function classifyOfferProvenance(
   }
 
   const source = normalizedSource(offer.source);
-  const kind: OfferProvenanceKind = knownSources.has(source as OfferProvenanceKind)
-    ? source as OfferProvenanceKind
-    : "unknown";
+  const kind = normalizeOfferProvenanceKind(source);
 
   if (kind === "mock" || kind === "seed") {
     return { kind, trust: "demonstration", demonstration: true };
@@ -84,9 +66,10 @@ export function classifyOfferProvenance(
 
 function isFactReady(offer: Offer, fact: OfferFact): boolean {
   if (fact === "price") return Number.isFinite(offer.price) && offer.price > 0;
-  if (fact === "rating") return Number.isFinite(offer.rating) && offer.rating >= 0 && offer.rating <= 5;
-  if (fact === "sales") return Number.isFinite(offer.sales) && offer.sales >= 0;
+  if (fact === "rating") return typeof offer.rating === "number" && Number.isFinite(offer.rating) && offer.rating >= 0 && offer.rating <= 5;
+  if (fact === "sales") return typeof offer.sales === "number" && Number.isFinite(offer.sales) && offer.sales >= 0;
   const value = fact === "shipping" ? offer.shipping : offer.warranty;
+  if (typeof value !== "string") return false;
   const normalized = value.trim();
   return normalized.length > 0 && normalized !== "信息未提供";
 }

@@ -77,6 +77,18 @@ describe("product detail decision center", () => {
     expect(renderToStaticMarkup(<PlatformOffers offers={[{ ...variant.offers[0], url: "https://" }]} />)).not.toContain("去购买");
   });
 
+  it("uses neutral missing-fact states instead of fabricated zeroes or placeholders", () => {
+    const html = renderToStaticMarkup(<PlatformOffers offers={[{
+      ...variant.offers[0], rating: null, sales: null, shipping: null, warranty: null,
+    }]} />);
+
+    expect(html).toContain("暂无可靠评分数据");
+    expect(html).toContain("暂无可靠销量数据");
+    expect(html).toContain("配送信息待确认");
+    expect(html).toContain("售后信息待确认");
+    expect(html).not.toContain("信息未提供");
+  });
+
   it("does not mark an unknown offer as the lowest comparable Catalog quote", () => {
     const unknown = {
       ...variant.offers[0],

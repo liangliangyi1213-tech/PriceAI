@@ -8,6 +8,7 @@ const point = (price: number, recordedAt: string): PriceHistoryPoint => ({
   productId: "product",
   variantId: "variant",
   platform: "mock-marketplace",
+  source: "mock",
   externalOfferId: null,
   price,
   originalPrice: null,

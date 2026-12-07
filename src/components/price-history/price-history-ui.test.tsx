@@ -11,6 +11,7 @@ function point(platform: string): PriceHistoryPoint {
     productId: "product-1",
     variantId: "variant-1",
     platform,
+    source: /^(mock|seed)-/i.test(platform) ? "mock" : "catalog",
     externalOfferId: null,
     price: platform === "mock-prod" ? 99 : 109,
     originalPrice: null,
@@ -34,6 +35,7 @@ describe("price history consumer presentation", () => {
     const html = renderToStaticMarkup(<PriceHistoryPanel view={buildPriceHistoryViewModel([point("taobao"), point("jd")])} />);
 
     expect(html).not.toContain("演示历史数据");
-    expect(html).toContain("淘宝");
+    expect(html).toContain("已收录历史记录，非实时平台历史价格。");
+    expect(html).toContain("已收录来源");
   });
 });
