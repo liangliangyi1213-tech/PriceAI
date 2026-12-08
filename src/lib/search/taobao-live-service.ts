@@ -3,6 +3,7 @@ import "server-only";
 import { selectLiveListingImage } from "@/lib/images/live-listing-image";
 import { getPlatformAdapter } from "@/lib/platforms/registry";
 import { TaobaoAdapter, type TaobaoPhoneOfferResult } from "@/lib/platforms/taobao-adapter";
+import type { PlatformSearchOptions } from "@/lib/platforms/types";
 import { createTaobaoIndicators } from "@/lib/platforms/indicator-policy";
 import type { Product } from "@/types/catalog";
 
@@ -13,7 +14,11 @@ const DEFAULT_REQUEST_DEADLINE_MS = 8_000;
 const MAX_OFFERS_PER_PRODUCT = 5;
 
 type ProductSearchAdapter = {
-  searchPhoneOffersForProduct(product: Product): Promise<TaobaoPhoneOfferResult[]>;
+  searchPhoneOffersForProduct(
+    product: Product,
+    options?: PlatformSearchOptions,
+    requestOptions?: { signal?: AbortSignal },
+  ): Promise<TaobaoPhoneOfferResult[]>;
 };
 
 export type TaobaoLiveOfferCache = Map<string, { expiresAt: number; offers: LiveTaobaoProductOffer[] }>;
@@ -77,13 +82,17 @@ function defaultAdapter(): ProductSearchAdapter | null {
   return adapter instanceof TaobaoAdapter ? adapter : null;
 }
 
-async function withDeadline<T>(operation: Promise<T>, timeoutMs: number): Promise<T> {
+async function withDeadline<T>(operation: (signal: AbortSignal) => Promise<T>, timeoutMs: number): Promise<T> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      operation,
+      operation(controller.signal),
       new Promise<T>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Taobao live request deadline exceeded")), timeoutMs);
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error("Taobao live request deadline exceeded"));
+        }, timeoutMs);
       }),
     ]);
   } finally {
@@ -112,7 +121,10 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
       const cached = cache.get(cacheKey);
       if (cached) return [product.id, cached.offers] as const;
       try {
-        const results = await withDeadline(adapter.searchPhoneOffersForProduct(product), timeoutMs);
+        const results = await withDeadline(
+          (signal) => adapter.searchPhoneOffersForProduct(product, {}, { signal }),
+          timeoutMs,
+        );
         const seen = new Set<string>();
         const offers = results.flatMap((result) => {
           const mapped = publicOffer(product, result);

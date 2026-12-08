@@ -119,6 +119,21 @@ describe("TaobaoClient", () => {
     expect(body.get("q")).toBe("秋季衣服");
     expect(body.has("cat")).toBe(false);
   });
+
+  it("passes AbortSignal to the underlying fetch request", async () => {
+    const controller = new AbortController();
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({
+      tbk_dg_material_optional_upgrade_response: { result_list: { map_data: [] } },
+    }));
+    const client = new TaobaoClient({
+      appKey: "test-app-key", appSecret: "test-app-secret", adzoneId: "test-adzone", fetcher,
+    });
+
+    await client.searchPhoneGoods("Xiaomi 15", {}, { signal: controller.signal });
+
+    const [, init] = fetcher.mock.calls[0];
+    expect(init?.signal).toBe(controller.signal);
+  });
 });
 
 describe("parseTaobaoMaterialResponse", () => {

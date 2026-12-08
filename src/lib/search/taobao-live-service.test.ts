@@ -4,10 +4,11 @@ vi.mock("server-only", () => ({}));
 
 import { phones } from "@/data/phones";
 import { TaobaoAdapter } from "@/lib/platforms/taobao-adapter";
+import { matchTaobaoPhoneOffer } from "@/lib/platforms/taobao-matching";
 import type { LiveTaobaoOffer } from "@/lib/platforms/taobao-client";
 import type { Product } from "@/types/catalog";
 
-import { createLiveTaobaoService } from "./taobao-live-service";
+import { createLiveTaobaoService, type TaobaoLiveOfferCache } from "./taobao-live-service";
 
 function product(slug: string): Product {
   return phones.find((item) => item.slug === slug)!;
@@ -104,11 +105,78 @@ describe("live Taobao product offers", () => {
   });
 
   it("returns an empty result when Taobao exceeds the request deadline", async () => {
+    const target = product("xiaomi-15");
+    const cacheKey = `${target.id}:${target.name.normalize("NFKC").trim().toLowerCase()}`;
+    const cache: TaobaoLiveOfferCache = new Map([[cacheKey, {
+      expiresAt: 999,
+      offers: [{
+        productId: target.id, variantId: null, itemId: "stale-item", title: "过期报价", image: null,
+        merchant: "商家", salePrice: 1, promotionPrice: null, promotionTags: [], providerIndicators: [],
+        productUrl: null, source: "live",
+      }],
+    }]]);
     const service = createLiveTaobaoService({
       adapter: { searchPhoneOffersForProduct: () => new Promise(() => undefined) },
+      cache,
+      now: () => 1_000,
       timeoutMs: 5,
     });
 
-    expect(await service([product("xiaomi-15")])).toEqual(new Map());
+    expect(await service([target])).toEqual(new Map());
+    expect(cache.size).toBe(0);
+  });
+
+  it("aborts the underlying request when its deadline expires", async () => {
+    let requestSignal: AbortSignal | undefined;
+    const service = createLiveTaobaoService({
+      adapter: {
+        searchPhoneOffersForProduct: (_target, _searchOptions, requestOptions?: { signal?: AbortSignal }) => new Promise((_resolve, reject) => {
+          requestSignal = requestOptions?.signal;
+          requestOptions?.signal?.addEventListener("abort", () => reject(new Error("request aborted")), { once: true });
+        }),
+      },
+      timeoutMs: 5,
+    });
+
+    await expect(service([product("xiaomi-15")])).resolves.toEqual(new Map());
+    expect(requestSignal).toBeInstanceOf(AbortSignal);
+    expect(requestSignal?.aborted).toBe(true);
+  });
+
+  it("does not abort a request that completes before its deadline", async () => {
+    let requestSignal: AbortSignal | undefined;
+    const service = createLiveTaobaoService({
+      adapter: {
+        searchPhoneOffersForProduct: async (_target, _searchOptions, requestOptions?: { signal?: AbortSignal }) => {
+          requestSignal = requestOptions?.signal;
+          return [];
+        },
+      },
+      timeoutMs: 100,
+    });
+
+    await service([product("xiaomi-15")]);
+
+    expect(requestSignal).toBeInstanceOf(AbortSignal);
+    expect(requestSignal?.aborted).toBe(false);
+  });
+
+  it("isolates one product failure while retaining another product's live result", async () => {
+    const xiaomi = product("xiaomi-15");
+    const redmi = product("xiaomi-redmi-k80");
+    const service = createLiveTaobaoService({
+      adapter: {
+        searchPhoneOffersForProduct: async (target) => {
+          if (target.id === xiaomi.id) throw new Error("one listing request failed");
+          const redmiOffer = offer("REDMI K80 全新手机", { brandName: "REDMI", itemId: "tb-redmi-k80" });
+          return [{ offer: redmiOffer, match: matchTaobaoPhoneOffer(redmiOffer, redmi) }];
+        },
+      },
+    });
+
+    const results = await service([xiaomi, redmi]);
+
+    expect(results.has(xiaomi.id)).toBe(false);
+    expect(results.get(redmi.id)?.[0]?.itemId).toBe("tb-redmi-k80");
   });
 });

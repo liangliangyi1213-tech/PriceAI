@@ -46,6 +46,18 @@ describe("TaobaoAdapter", () => {
     expect(searchPhoneGoods).toHaveBeenCalledWith("小米15 手机", expect.objectContaining({ startPrice: 2500 }));
   });
 
+  it("passes the caller's AbortSignal through the phone search adapter", async () => {
+    const controller = new AbortController();
+    const searchPhoneGoods = vi.fn().mockResolvedValue({ items: [], rawCount: 0 });
+    const adapter = new TaobaoAdapter({ client: { searchPhoneGoods } });
+
+    await adapter.searchPhoneOffersForProduct(phones.find((product) => product.slug === "xiaomi-15")!, {}, {
+      signal: controller.signal,
+    });
+
+    expect(searchPhoneGoods).toHaveBeenCalledWith("小米15 手机", expect.any(Object), { signal: controller.signal });
+  });
+
   it("uses the generic client boundary without forcing a phone category for generic searches", async () => {
     const searchGoods = vi.fn().mockResolvedValue({ items: [liveOffer], rawCount: 1 });
     const searchPhoneGoods = vi.fn().mockResolvedValue({ items: [], rawCount: 0 });
