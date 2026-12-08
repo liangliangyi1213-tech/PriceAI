@@ -25,6 +25,13 @@ const goods = {
 };
 
 describe("PinduoduoAdapter", () => {
+  it("never promotes goods_sign or a listing ID into a SKU identity", () => {
+    const result = mapPinduoduoGoods(goods);
+    expect(result.externalProductId).toBe(goods.goodsId);
+    expect(result).not.toHaveProperty("externalVariantId");
+    expect(result).not.toHaveProperty("variantEvidence");
+    expect(JSON.stringify(result)).not.toContain(goods.goodsSign);
+  });
   it("does not invent a shop name when Pinduoduo omits mall_name", () => {
     expect(mapPinduoduoGoods({ ...goods, mallName: null }).shopName).toBe("");
   });
@@ -61,7 +68,6 @@ describe("PinduoduoAdapter", () => {
       provenance: "live_platform",
       platform: "pdd",
       externalProductId: "123456789",
-      externalVariantId: "test_goods_sign",
       title: "测试商品 500g 原味",
       price: 109.99,
       imageUrl: "https://img.example.test/main.jpg",

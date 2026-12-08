@@ -61,6 +61,7 @@ export type PlatformSearchResult = {
   provenance?: PlatformResultProvenance;
   platform: MarketplaceId;
   externalProductId: string;
+  /** Actual provider SKU identity, never a listing query token such as PDD goods_sign. */
   externalVariantId?: string;
   title: string;
   price: number;

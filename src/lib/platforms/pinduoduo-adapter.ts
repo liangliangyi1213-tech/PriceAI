@@ -16,7 +16,8 @@ export function mapPinduoduoGoods(goods: PinduoduoRecommendedGoods): PlatformSea
     provenance: "live_platform",
     platform: "pdd",
     externalProductId: goods.goodsId,
-    externalVariantId: goods.goodsSign ?? undefined,
+    // goods_sign is a server-side listing query token, never a SKU ID.
+    // Current search/recommend responses provide no verified SKU identity.
     title: goods.goodsName,
     price: goods.minNormalPrice,
     imageUrl: goods.goodsImageUrl ?? goods.goodsThumbnailUrl ?? undefined,

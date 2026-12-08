@@ -27,6 +27,7 @@ export type PinduoduoCategoryNode = { id: number; name: string; parentId: number
 
 export type PinduoduoGoods = {
   goodsId: string;
+  /** Opaque listing query token; not a SKU/Variant identity. Keep server-side. */
   goodsSign: string | null;
   /** Provider search-chain identifier; server memory only and removed before caching. */
   searchId?: string;

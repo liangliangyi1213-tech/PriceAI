@@ -1,4 +1,4 @@
-import type { ProductVariant } from "@/types/catalog";
+import type { Product, ProductVariant } from "@/types/catalog";
 
 export type MatchEvidenceSource = "structured" | "title_only" | "none";
 export type MatchStatus = "matched" | "ambiguous" | "insufficient_evidence" | "conflict" | "not_matched";
@@ -66,4 +66,67 @@ export function canParticipateInComparablePrice(
 ): boolean {
   if (!isComparableVariantMatch(candidate.variantMatch) || candidate.variantId !== candidate.variantMatch.variantId) return false;
   return expectedVariantId === undefined || (expectedVariantId !== null && candidate.variantId === expectedVariantId);
+}
+
+/**
+ * Provider-normalized SKU facts, not title extraction. The model is the full
+ * canonical Catalog model name, including Pro/Max/Plus/Ultra where applicable.
+ * Query tokens deliberately have no place in this identity contract.
+ * No current PDD search adapter produces this evidence; fixtures do not grant
+ * a provider SKU capability. Runtime provider parsers must establish each fact.
+ */
+export type PhoneSkuEvidence = {
+  source: MatchEvidenceSource;
+  identity?: { platform: string; externalProductId: string; externalSkuId: string };
+  attributes: Partial<Record<"model" | "storage" | "color" | "region" | "condition", string>>;
+  price?: {
+    platform: string;
+    externalProductId: string;
+    externalSkuId: string;
+    amount: number;
+    currency: string;
+    kind: "unconditional" | "conditional" | "product_reference";
+  };
+};
+
+export type PhoneSkuEvidenceReason = "ready" | "structured_required" | "missing_sku_identity"
+  | "incomplete_attributes" | "product_conflict" | "unconditional_sku_price_required"
+  | "price_identity_mismatch" | "invalid_price" | "variant_conflict" | "variant_ambiguous";
+
+export type PhoneSkuEvidenceResult =
+  | { reason: "ready"; variantMatch: Extract<VariantMatchResult, { status: "matched" }>; comparablePrice: number }
+  | { reason: Exclude<PhoneSkuEvidenceReason, "ready">; variantMatch: Exclude<VariantMatchResult, { status: "matched" }>; comparablePrice: null };
+
+/**
+ * Additional admission contract for future live SKU prices. Attribute-only
+ * matchVariantEvidence remains the shared matcher (also used by Mock Sync),
+ * but does not itself establish provider SKU identity or a SKU-bound price.
+ * Do not feed a provider price to comparable selection before this admission.
+ */
+export function matchPhoneSkuEvidence(product: Product, evidence: PhoneSkuEvidence): PhoneSkuEvidenceResult {
+  const reject = (reason: Exclude<PhoneSkuEvidenceReason, "ready">, status: "insufficient_evidence" | "conflict" | "ambiguous" = "insufficient_evidence"): PhoneSkuEvidenceResult => ({
+    reason, comparablePrice: null,
+    variantMatch: { status, evidenceSource: evidence.source, variantId: null },
+  });
+  if (evidence.source !== "structured") return reject("structured_required");
+  const identity = evidence.identity;
+  const nonEmpty = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
+  if (!identity || ![identity.platform, identity.externalProductId, identity.externalSkuId].every(nonEmpty)) {
+    return reject("missing_sku_identity");
+  }
+  const { model, storage, color, region, condition } = evidence.attributes;
+  if (![model, storage, color, region, condition].every(nonEmpty)) return reject("incomplete_attributes");
+  // Exact canonical model identity prevents a partial Catalog from making an
+  // absent/other model or version suffix look uniquely matched.
+  if (product.category !== "phone" || normalized(model!) !== normalized(product.name)) return reject("product_conflict", "conflict");
+  const price = evidence.price;
+  if (!price || price.kind !== "unconditional") return reject("unconditional_sku_price_required");
+  if (!(["platform", "externalProductId", "externalSkuId"] as const).every((key) =>
+    nonEmpty(price[key]) && price[key].trim() === identity[key].trim())) return reject("price_identity_mismatch", "conflict");
+  if (!Number.isFinite(price.amount) || price.amount <= 0 || price.currency !== "CNY") return reject("invalid_price");
+  const variantMatch = matchVariantEvidence(product.variants.filter((variant) => variant.productId === product.id), {
+    source: "structured", attributes: { storage, color, region, condition: condition as ProductVariant["condition"] },
+  });
+  if (variantMatch.status !== "matched") return reject(variantMatch.status === "ambiguous" ? "variant_ambiguous" : "variant_conflict", variantMatch.status === "ambiguous" ? "ambiguous" : "conflict");
+  return { reason: "ready", variantMatch, comparablePrice: price.amount };
 }
