@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import { getCatalogSyncWriteClient } from "@/lib/catalog-sync/write-client";
+import { CatalogSyncConfigurationError, getCatalogSyncWriteClient } from "@/lib/catalog-sync/write-client";
 import type { ProductImageRow } from "@/lib/supabase/database.types";
 
 import { mapProductImageRow } from "./mapper";
@@ -261,21 +261,30 @@ export class SupabaseCatalogImageRepository {
   async getApprovedPrimariesForProducts(productIds: readonly string[]): Promise<CatalogImage[]> {
     const ids = [...new Set(productIds.map((productId) => productId.trim()).filter(Boolean))];
     if (ids.length === 0) return [];
+    let client: ReturnType<typeof getCatalogSyncWriteClient>;
     try {
-      const { data, error } = await getCatalogSyncWriteClient()
-        .from("product_images")
-        .select("*")
-        .eq("status", "approved")
-        .eq("role", "primary")
-        .eq("is_primary", true)
-        .in("product_id", ids);
-      if (error) throw error;
-      return ((data ?? []) as ProductImageRow[])
-        .map(mapProductImageRow)
-        .filter((image): image is CatalogImage => image !== null);
-    } catch {
+      client = getCatalogSyncWriteClient();
+    } catch (error) {
+      if (error instanceof CatalogSyncConfigurationError) throw new CatalogImageRepositoryError();
+      throw error;
+    }
+    const query = client.from("product_images").select("*")
+      .eq("status", "approved")
+      .eq("role", "primary")
+      .eq("is_primary", true)
+      .in("product_id", ids);
+    let rows: ProductImageRow[];
+    try {
+      const { data, error } = await query;
+      if (error) throw new CatalogImageRepositoryError();
+      rows = (data ?? []) as ProductImageRow[];
+    } catch (error) {
+      if (error instanceof CatalogImageRepositoryError) throw error;
       throw new CatalogImageRepositoryError();
     }
+    // Keep row mapping outside the dependency boundary so programming errors
+    // are not mistaken for an optional repository outage by the service layer.
+    return rows.map(mapProductImageRow).filter((image): image is CatalogImage => image !== null);
   }
 
   async createCandidateIfAbsent(input: CreateCatalogImageCandidate): Promise<CreateCatalogImageCandidateResult> {

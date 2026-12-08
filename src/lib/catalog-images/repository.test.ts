@@ -9,6 +9,7 @@ vi.mock("@/lib/catalog-sync/write-client", () => ({
 }));
 
 import { CatalogImageRepositoryError, SupabaseCatalogImageRepository } from "./repository";
+import * as catalogImageMapper from "./mapper";
 import type { ProductImageRow } from "@/lib/supabase/database.types";
 import type { CreateCatalogImageCandidate } from "./types";
 
@@ -82,6 +83,34 @@ describe("SupabaseCatalogImageRepository", () => {
     expect(eqPrimary).toHaveBeenCalledWith("role", "primary");
     expect(eqIsPrimary).toHaveBeenCalledWith("is_primary", true);
     expect(inProducts).toHaveBeenCalledWith("product_id", ["product-1", "product-2"]);
+  });
+
+  it("does not relabel mapper programming errors as repository availability failures", async () => {
+    const inProduct = vi.fn().mockResolvedValue({ data: [approvedRow], error: null });
+    const eqPrimaryState = vi.fn(() => ({ in: inProduct }));
+    const eqPrimaryRole = vi.fn(() => ({ eq: eqPrimaryState }));
+    const eqApproved = vi.fn(() => ({ eq: eqPrimaryRole }));
+    const select = vi.fn(() => ({ eq: eqApproved }));
+    mocks.getCatalogSyncWriteClient.mockReturnValue({ from: vi.fn(() => ({ select })) });
+    const programmingError = new TypeError("mapper programming error");
+    const mapSpy = vi.spyOn(catalogImageMapper, "mapProductImageRow").mockImplementationOnce(() => {
+      throw programmingError;
+    });
+
+    await expect(new SupabaseCatalogImageRepository().getApprovedPrimariesForProducts(["product-1"]))
+      .rejects.toBe(programmingError);
+
+    mapSpy.mockRestore();
+  });
+
+  it("does not swallow synchronous query-construction programming errors", async () => {
+    const programmingError = new TypeError("invalid repository query construction");
+    mocks.getCatalogSyncWriteClient.mockReturnValue({
+      from: vi.fn(() => { throw programmingError; }),
+    });
+
+    await expect(new SupabaseCatalogImageRepository().getApprovedPrimariesForProducts(["product-1"]))
+      .rejects.toBe(programmingError);
   });
 
   it("updates only last_checked_at while guarding the existing Storage identity", async () => {

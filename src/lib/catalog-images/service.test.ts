@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { resolveCatalogImageForProduct, resolveCatalogImagesForProducts } from "./service";
+import { CatalogImageRepositoryError } from "./repository";
 import type { CatalogImage } from "./types";
 
 const approvedProductImage: CatalogImage = {
@@ -98,5 +99,68 @@ describe("server catalog image resolver", () => {
 
     expect(results.every(({ resolution }) => resolution.source === "approved_product_storage")).toBe(true);
     expect(repository.getApprovedPrimariesForProducts).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses only the requested Product's legal legacy image when the repository is unavailable", async () => {
+    const repository = {
+      getApprovedPrimaries: vi.fn().mockRejectedValue(new CatalogImageRepositoryError()),
+    };
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await expect(resolveCatalogImageForProduct({
+      productId: "product-1",
+      variantId: null,
+      legacyImage: "/product-1.jpg",
+    }, repository)).resolves.toMatchObject({
+      kind: "image",
+      source: "legacy",
+      url: "/product-1.jpg",
+      imageId: null,
+    });
+
+    expect(warning).toHaveBeenCalledWith("[PriceAI][CatalogImages] repository read unavailable; using legacy/none fallback");
+    warning.mockRestore();
+  });
+
+  it("returns neutral none when repository failure leaves no legal legacy image", async () => {
+    const repository = {
+      getApprovedPrimaries: vi.fn().mockRejectedValue(new CatalogImageRepositoryError()),
+    };
+
+    await expect(resolveCatalogImageForProduct({
+      productId: "product-1",
+      variantId: null,
+      legacyImage: "/phone-placeholder.svg",
+    }, repository)).resolves.toEqual({
+      kind: "none", source: "none", url: null, imageId: null, platform: null,
+    });
+  });
+
+  it("batch degrades each input independently without borrowing another Product image", async () => {
+    const repository = {
+      getApprovedPrimariesForProducts: vi.fn().mockRejectedValue(new CatalogImageRepositoryError()),
+    };
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const results = await resolveCatalogImagesForProducts([
+      { productId: "product-1", variantId: null, legacyImage: "/one.jpg" },
+      { productId: "product-2", variantId: null, legacyImage: null },
+    ], repository);
+
+    expect(results).toEqual([
+      { productId: "product-1", variantId: null, resolution: { kind: "image", source: "legacy", url: "/one.jpg", imageId: null, platform: null } },
+      { productId: "product-2", variantId: null, resolution: { kind: "none", source: "none", url: null, imageId: null, platform: null } },
+    ]);
+    warning.mockRestore();
+  });
+
+  it("does not swallow unexpected programming errors from an injected repository", async () => {
+    const repository = {
+      getApprovedPrimaries: vi.fn().mockRejectedValue(new TypeError("unexpected programming error")),
+    };
+
+    await expect(resolveCatalogImageForProduct({
+      productId: "product-1", variantId: null, legacyImage: "/legacy.jpg",
+    }, repository)).rejects.toThrow("unexpected programming error");
   });
 });
