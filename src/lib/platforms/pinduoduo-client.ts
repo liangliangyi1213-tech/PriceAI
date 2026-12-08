@@ -374,7 +374,7 @@ export class PinduoduoClient {
       limit: boundedInteger(limit, 20, 1, 50),
       offset: nonNegativeInteger(offset),
     };
-    return parsePinduoduoRecommendResponse(await this.request(parameters, requestOptions), fetchedAt);
+    return parsePinduoduoRecommendResponse(await this.request(parameters, requestOptions), this.now());
   }
 
   async searchGoods(
@@ -398,7 +398,7 @@ export class PinduoduoClient {
       ...(typeof useCustomized === "boolean" ? { use_customized: useCustomized } : {}),
       ...(optionalString(listId) ? { list_id: optionalString(listId)! } : {}),
     };
-    return parsePinduoduoSearchResponse(await this.request(parameters, requestOptions), fetchedAt);
+    return parsePinduoduoSearchResponse(await this.request(parameters, requestOptions), this.now());
   }
 
   async getGoodsOptChildren(parentId = 0, requestOptions: PinduoduoRequestOptions = {}): Promise<PinduoduoCategoryNode[]> {

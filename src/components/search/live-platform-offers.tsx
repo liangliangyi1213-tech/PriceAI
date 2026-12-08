@@ -12,7 +12,7 @@ export type LivePlatformListing = {
   title: string;
   image: LiveListingImage | null;
   merchant: string | null;
-  primaryPrice: number;
+  primaryPrice: number | null;
   primaryPriceLabel?: string;
   secondaryPrice?: number;
   secondaryPriceLabel?: string;
@@ -69,12 +69,12 @@ export function LivePlatformOffers({
           <p className="mt-1 min-h-5 truncate text-xs leading-5 text-slate-400" title={listing.merchant ?? undefined}>{listing.merchant ? `店铺：${listing.merchant}` : "店铺信息暂缺"}</p>
           {listing.fetchedAt && Number.isFinite(Date.parse(listing.fetchedAt)) ? (
             <p className="mt-1 break-words text-xs leading-5 text-slate-500">抓取时间：<time dateTime={listing.fetchedAt}>{new Date(listing.fetchedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}（北京时间）</time></p>
-          ) : null}
+          ) : <p className="mt-1 text-xs leading-5 text-slate-500">抓取时间待确认</p>}
 
-          <div aria-label={`${listing.primaryPriceLabel ?? "当前价格"} ${formatPrice(listing.primaryPrice)}`} className="mt-3 min-w-0">
+          {typeof listing.primaryPrice === "number" && Number.isFinite(listing.primaryPrice) && listing.primaryPrice > 0 ? <div aria-label={`${listing.primaryPriceLabel ?? "当前价格"} ${formatPrice(listing.primaryPrice)}`} className="mt-3 min-w-0">
             <p className="text-[11px] font-medium text-slate-500">{listing.primaryPriceLabel ?? "当前价格"}</p>
             <span className="mt-0.5 block text-xl font-bold tabular-nums tracking-tight text-blue-700">{formatPrice(listing.primaryPrice)}</span>
-          </div>
+          </div> : <p className="mt-3 text-sm text-slate-500">参考价格待确认</p>}
 
           {listing.metadataItems?.length ? (
             <ul className="mt-2 space-y-1" data-provider-indicators="true">
@@ -87,7 +87,7 @@ export function LivePlatformOffers({
             </ul>
           ) : null}
 
-          {listing.secondaryPrice !== undefined ? (
+          {typeof listing.secondaryPrice === "number" && Number.isFinite(listing.secondaryPrice) && listing.secondaryPrice > 0 ? (
             <div className="mt-2 rounded-lg border border-orange-100 bg-orange-50/75 px-2.5 py-2 text-xs leading-5 text-orange-900">
               <span className="font-bold">{listing.secondaryPriceLabel ?? "条件优惠价"} {formatPrice(listing.secondaryPrice)}</span>
               {listing.conditionNote ? <span className="mt-0.5 block text-[11px] leading-4 text-orange-700">{listing.conditionNote}</span> : null}
@@ -95,8 +95,8 @@ export function LivePlatformOffers({
           ) : null}
 
           {listing.tags?.length ? (
-            <div aria-label="优惠信息" className="mt-2 flex min-h-5 min-w-0 gap-1 overflow-hidden">
-              {listing.tags.slice(0, 3).map((tag) => <span className="max-w-[7rem] shrink-0 truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] leading-4 text-slate-600" key={tag} title={tag}>{tag}</span>)}
+            <div aria-label="优惠信息" className="mt-2 flex min-h-5 min-w-0 flex-wrap gap-1">
+              {listing.tags.slice(0, 3).map((tag) => <span className="max-w-full break-words rounded-md bg-slate-100 px-1.5 py-0.5 text-xs leading-4 text-slate-600 [overflow-wrap:anywhere]" key={tag}>{tag}</span>)}
             </div>
           ) : null}
 

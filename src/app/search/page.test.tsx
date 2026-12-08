@@ -98,8 +98,8 @@ describe("search page live Pinduoduo integration", () => {
 
     expect(mocks.events[0]).toBe("catalog");
     expect(new Set(mocks.events.slice(1))).toEqual(new Set(["live", "taobao"]));
-    expect(mocks.getLivePinduoduoOffers).toHaveBeenCalledWith([phones[0]], "iPhone 16 Pro");
-    expect(mocks.getLiveTaobaoOffers).toHaveBeenCalledWith([phones[0]]);
+    expect(mocks.getLivePinduoduoOffers).toHaveBeenCalledWith([phones[0]], "iPhone 16 Pro", expect.any(Function));
+    expect(mocks.getLiveTaobaoOffers).toHaveBeenCalledWith([phones[0]], expect.any(Function));
     expect(html).toContain("页面实时商品");
     expect(html).toContain("¥6,999");
     expect(html).toContain("页面淘宝实时商品");
@@ -119,6 +119,16 @@ describe("search page live Pinduoduo integration", () => {
     expect(html).toContain(phones[0].name);
     expect(html).toContain("页面实时商品");
     expect(html).not.toContain("private Taobao failure");
+    expect(html).toContain("淘宝：平台暂不可用");
+  });
+
+  it("keeps successful no-match distinct from a platform deadline while retaining Catalog", async () => {
+    mocks.getLivePinduoduoOffers.mockImplementation(async (_products, _query, observe) => { observe(phones[0].id, "no_match"); return new Map(); });
+    mocks.getLiveTaobaoOffers.mockImplementation(async (_products, observe) => { observe(phones[0].id, "timeout"); return new Map(); });
+    const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ q: "iPhone 16 Pro" }) }));
+    expect(html).toContain(phones[0].name);
+    expect(html).toContain("拼多多：暂无符合条件的商品");
+    expect(html).toContain("淘宝：请求超时");
   });
 
   it("skips the live lookup for an empty query and preserves the catalog fallback", async () => {
@@ -142,8 +152,8 @@ describe("search page live Pinduoduo integration", () => {
 
     expect(html).toContain("手机");
     expect(html).toContain("小米");
-    expect(mocks.getLivePinduoduoOffers).toHaveBeenCalledWith([xiaomi15], "小米15");
-    expect(mocks.getLiveTaobaoOffers).toHaveBeenCalledWith([xiaomi15]);
+    expect(mocks.getLivePinduoduoOffers).toHaveBeenCalledWith([xiaomi15], "小米15", expect.any(Function));
+    expect(mocks.getLiveTaobaoOffers).toHaveBeenCalledWith([xiaomi15], expect.any(Function));
   });
 
   it("resolves the English Xiaomi alias to the same Catalog product and phone context", async () => {
@@ -154,8 +164,8 @@ describe("search page live Pinduoduo integration", () => {
 
     expect(html).toContain(xiaomi15.name);
     expect(html).toContain("· 1 件商品");
-    expect(mocks.getLivePinduoduoOffers).toHaveBeenCalledWith([xiaomi15], "Xiaomi 15");
-    expect(mocks.getLiveTaobaoOffers).toHaveBeenCalledWith([xiaomi15]);
+    expect(mocks.getLivePinduoduoOffers).toHaveBeenCalledWith([xiaomi15], "Xiaomi 15", expect.any(Function));
+    expect(mocks.getLiveTaobaoOffers).toHaveBeenCalledWith([xiaomi15], expect.any(Function));
   });
 
   it("presents Xiaomi and REDMI as separate brand filters", async () => {

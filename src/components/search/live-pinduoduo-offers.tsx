@@ -12,15 +12,22 @@ export function LivePinduoduoOffers({ offers, product }: { offers: readonly Live
       ? product.variants.find((candidate) => candidate.id === offer.variantId)
       : undefined;
     const comparable = Boolean(variant && canParticipateInComparablePrice(offer, variant.id));
+    const valid = (value: number | undefined) => typeof value === "number" && Number.isFinite(value) && value > 0;
+    const normalPrice = valid(offer.normalPrice) ? offer.normalPrice! : undefined;
+    const groupPrice = valid(offer.groupPrice) ? offer.groupPrice! : undefined;
     return {
       id: `${offer.goodsId}-${index}`,
       title: offer.title,
       image: facts.image,
       merchant: offer.merchant.trim() || null,
-      primaryPrice: offer.price,
-      primaryPriceLabel: offer.groupPrice !== undefined && offer.price === offer.groupPrice
-        ? "拼团参考价（需满足平台拼团条件）"
-        : comparable ? "同规格实时价格" : "商品级参考价",
+      // Never relabel a known group price as an unconditional ordinary price.
+      primaryPrice: normalPrice ?? (groupPrice === undefined && valid(offer.price) ? offer.price : null),
+      primaryPriceLabel: comparable ? "同规格实时价格" : "普通参考价",
+      ...(groupPrice !== undefined ? {
+        secondaryPrice: groupPrice,
+        secondaryPriceLabel: "拼团参考价（需满足平台拼团条件）",
+        conditionNote: "需满足平台拼团条件；具体规格及最终价格以平台为准",
+      } : {}),
       metadataItems: facts.indicatorLabels,
       fetchedAt: offer.fetchedAt,
       tags: facts.couponLabels,

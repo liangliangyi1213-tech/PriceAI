@@ -9,6 +9,7 @@ import type { Product } from "@/types/catalog";
 
 import type { LiveTaobaoProductOffer } from "./taobao-live-offer";
 import { safeTaobaoListingLink } from "./live-listing-link";
+import { LiveSourceTimeout, type LiveSourceObserver } from "./live-source-state";
 
 const CACHE_TTL_MS = 600_000;
 const DEFAULT_REQUEST_DEADLINE_MS = 8_000;
@@ -82,8 +83,8 @@ async function withDeadline<T>(operation: (signal: AbortSignal) => Promise<T>, t
       operation(controller.signal),
       new Promise<T>((_, reject) => {
         timer = setTimeout(() => {
+          reject(new LiveSourceTimeout("Taobao live request deadline exceeded"));
           controller.abort();
-          reject(new Error("Taobao live request deadline exceeded"));
         }, timeoutMs);
       }),
     ]);
@@ -99,10 +100,13 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
     ? Math.max(1, Math.floor(options.timeoutMs))
     : DEFAULT_REQUEST_DEADLINE_MS;
 
-  return async function getLiveTaobaoOffers(products: readonly Product[]): Promise<Map<string, LiveTaobaoProductOffer[]>> {
+  return async function getLiveTaobaoOffers(products: readonly Product[], onStatus?: LiveSourceObserver): Promise<Map<string, LiveTaobaoProductOffer[]>> {
     if (!products.length) return new Map();
     const adapter = options.adapter === undefined ? defaultAdapter() : options.adapter;
-    if (!adapter) return new Map();
+    if (!adapter) {
+      products.forEach((product) => onStatus?.(product.id, "not_configured"));
+      return new Map();
+    }
     const timestamp = now();
     for (const [key, entry] of cache) {
       if (entry.expiresAt <= timestamp) cache.delete(key);
@@ -111,7 +115,10 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
     const entries = await Promise.all(products.map(async (product) => {
       const cacheKey = `${product.id}:${product.name.normalize("NFKC").trim().toLowerCase()}`;
       const cached = cache.get(cacheKey);
-      if (cached) return [product.id, cached.offers] as const;
+      if (cached) {
+        onStatus?.(product.id, cached.offers.length ? "matched" : "no_match");
+        return [product.id, cached.offers] as const;
+      }
       try {
         const results = await withDeadline(
           (signal) => adapter.searchPhoneOffersForProduct(product, {}, { signal }),
@@ -126,9 +133,11 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
           return [mapped];
         }).slice(0, MAX_OFFERS_PER_PRODUCT);
         cache.set(cacheKey, { offers, expiresAt: now() + CACHE_TTL_MS });
+        onStatus?.(product.id, offers.length ? "matched" : "no_match");
         return [product.id, offers] as const;
-      } catch {
+      } catch (error) {
         // Optional live data must never replace or break the catalog search.
+        onStatus?.(product.id, error instanceof LiveSourceTimeout ? "timeout" : "unavailable");
         return [product.id, []] as const;
       }
     }));

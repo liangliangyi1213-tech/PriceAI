@@ -4,6 +4,7 @@ import { createPinduoduoClientFromEnv, type PinduoduoClient, type PinduoduoGoods
 import type { Product } from "@/types/catalog";
 import { selectLivePinduoduoOffersWithDiagnostics, type LivePinduoduoOffer } from "./pinduoduo-live-offer";
 import { runPinduoduoRecallExperiment, type RecallExperimentResult } from "./pinduoduo-recall-experiment";
+import { LiveSourceTimeout, type LiveSourceObserver } from "./live-source-state";
 
 const CACHE_TTL_MS = 600_000;
 const MAX_GOODS_PER_QUERY = 400;
@@ -81,14 +82,17 @@ export function createLivePinduoduoService(options: ServiceOptions = {}) {
   const timeoutMs = options.timeoutMs !== undefined && Number.isFinite(options.timeoutMs)
     ? Math.max(1, Math.floor(options.timeoutMs)) : DEFAULT_REQUEST_DEADLINE_MS;
   const diagnostic = options.diagnostic ?? defaultDiagnostic;
-  return async function getLivePinduoduoOffers(products: readonly Product[], query: string): Promise<Map<string, LivePinduoduoOffer[]>> {
+  return async function getLivePinduoduoOffers(products: readonly Product[], query: string, onStatus?: LiveSourceObserver): Promise<Map<string, LivePinduoduoOffer[]>> {
     const key = query.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
     if (!key) return new Map();
     const experimentEnabled = process.env.PDD_RECALL_EXPERIMENT === "1"
       || (process.env.VERCEL_ENV === "production" && PRODUCTION_RECALL_EXPERIMENT_QUERIES.has(key));
     try {
       const client = options.client === undefined ? createPinduoduoClientFromEnv() : options.client;
-      if (!client) return new Map();
+      if (!client) {
+        products.forEach((product) => onStatus?.(product.id, "not_configured"));
+        return new Map();
+      }
       const timestamp = now();
       for (const [cachedKey, entry] of cache) {
         if (entry.expiresAt <= timestamp) cache.delete(cachedKey);
@@ -184,9 +188,11 @@ export function createLivePinduoduoService(options: ServiceOptions = {}) {
       }
       const selected = selectLivePinduoduoOffersWithDiagnostics(products, key, goods);
       diagnostic({ event: "selection", source, ...selected.diagnostics });
+      products.forEach((product) => onStatus?.(product.id, selected.offers.get(product.id)?.length ? "matched" : "no_match"));
       return selected.offers;
-    } catch {
+    } catch (error) {
       // An optional live source must never replace or break the catalog.
+      products.forEach((product) => onStatus?.(product.id, error instanceof LiveSourceTimeout ? "timeout" : "unavailable"));
       return new Map();
     }
   };
@@ -200,8 +206,8 @@ async function withDeadline<T>(operation: (signal: AbortSignal) => Promise<T>, t
       operation(controller.signal),
       new Promise<T>((_, reject) => {
         timer = setTimeout(() => {
+          reject(new LiveSourceTimeout("Pinduoduo live request deadline exceeded"));
           controller.abort();
-          reject(new Error("Pinduoduo live request deadline exceeded"));
         }, timeoutMs);
       }),
     ]);

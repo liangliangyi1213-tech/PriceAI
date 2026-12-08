@@ -48,6 +48,6 @@ export default function Preview() {
       { ...taobao, itemId: "preview-taobao-invalid", title: "测试商品：无效时间与非许可链接", merchant: "测试店铺 C", productUrl: "https://invalid.example/preview", fetchedAt: "invalid" },
       { ...taobao, itemId: "preview-taobao-extra", title: "测试商品：展开后显示的第四条报价", merchant: "测试店铺 D", productUrl: null },
     ]}/>
-    <LiveSearchOffers attempted product={product} pinduoduoOffers={[]} taobaoOffers={[]}/>
+    <LiveSearchOffers attempted product={product} pinduoduoOffers={[]} taobaoOffers={[]} pinduoduoStatus="no_match" taobaoStatus="timeout"/>
   </main>;
 }

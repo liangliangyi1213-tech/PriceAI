@@ -15,7 +15,7 @@ function listing(offer: LiveTaobaoProductOffer, confirmedProductName: string): L
     image: offer.image,
     merchant: offer.merchant,
     primaryPrice: offer.salePrice,
-    primaryPriceLabel: "常规成交价",
+    primaryPriceLabel: "常规参考价",
     metadataItems: indicatorLabels,
     fetchedAt: offer.fetchedAt,
     ...(offer.promotionPrice !== null ? {

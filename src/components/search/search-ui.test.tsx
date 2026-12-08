@@ -258,7 +258,7 @@ describe("live Taobao offer presentation", () => {
     expect((html.match(/data-live-offer-card=/g) ?? []).length).toBe(2);
     expect(html).toContain("淘宝商品一");
     expect(html).toContain("淘宝商品二");
-    expect(html).toContain("常规成交价 ¥7,999");
+    expect(html).toContain("常规参考价 ¥7,999");
     expect(html).toContain("优惠后（条件优惠价） ¥7,599");
     expect(html).toContain("需满足活动/地区/领券等条件");
     expect(html).toContain("地区补贴");
@@ -322,7 +322,8 @@ describe("live Taobao offer presentation", () => {
     const missing = renderToStaticMarkup(<LiveTaobaoOffers productName="iPhone 16 Pro" offers={[
       taobaoOffer({ fetchedAt: "invalid", productUrl: null }),
     ]} />);
-    expect(missing).not.toContain("抓取时间");
+    expect(missing).toContain("抓取时间待确认");
+    expect(missing).not.toContain("<time");
   });
 
   it("explains an attempted live lookup with no results without replacing Catalog content", async () => {

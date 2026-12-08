@@ -20,6 +20,7 @@ import {
 } from "@/lib/search/category-context";
 import { getLivePinduoduoOffers } from "@/lib/search/pinduoduo-live-service";
 import { getLiveTaobaoOffers } from "@/lib/search/taobao-live-service";
+import type { LiveSourceStatus } from "@/lib/search/live-source-state";
 import { catalogProductBrandLabel } from "@/lib/search/catalog-query-match";
 import { parseProductSearchQuery, type ProductSearchQuery, type ProductSearchSort, type SearchParamRecord } from "@/lib/search/query";
 import { searchCatalog } from "@/lib/search/products";
@@ -70,10 +71,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     variantId: null,
     legacyImage: product.image,
   })));
+  const pinduoduoStatuses = new Map<string, LiveSourceStatus>();
+  const taobaoStatuses = new Map<string, LiveSourceStatus>();
   const liveSourcesPromise = searchQuery.query && searchContext.matcher === "phone"
     ? await Promise.allSettled([
-        getLivePinduoduoOffers(scopedProducts, searchQuery.query),
-        getLiveTaobaoOffers(catalogRows.map((row) => row.product)),
+        getLivePinduoduoOffers(scopedProducts, searchQuery.query, (id, status) => { pinduoduoStatuses.set(id, status); }),
+        getLiveTaobaoOffers(catalogRows.map((row) => row.product), (id, status) => { taobaoStatuses.set(id, status); }),
       ])
     : [];
   const [imageResults, liveSources] = await Promise.all([imageResultsPromise, liveSourcesPromise]);
@@ -121,7 +124,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                 {rows.map((row) => (
                   <div className="grid min-w-0 gap-3" key={row.product.id}>
                     <SearchProductCard image={imagesByProductId.get(row.product.id)} row={row}><CompareToggleButton productOptions={productOptions} productSlug={row.product.slug} /></SearchProductCard>
-                    <LiveSearchOffers attempted={Boolean(searchQuery.query && searchContext.matcher === "phone")} pinduoduoOffers={row.livePinduoduoOffers} product={row.product} taobaoOffers={row.liveTaobaoOffers} />
+                    <LiveSearchOffers attempted={Boolean(searchQuery.query && searchContext.matcher === "phone")} pinduoduoOffers={row.livePinduoduoOffers} pinduoduoStatus={liveSources[0]?.status === "rejected" ? "unavailable" : pinduoduoStatuses.get(row.product.id)} product={row.product} taobaoOffers={row.liveTaobaoOffers} taobaoStatus={liveSources[1]?.status === "rejected" ? "unavailable" : taobaoStatuses.get(row.product.id)} />
                   </div>
                 ))}
               </div>
