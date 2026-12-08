@@ -121,7 +121,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                 {rows.map((row) => (
                   <div className="grid min-w-0 gap-3" key={row.product.id}>
                     <SearchProductCard image={imagesByProductId.get(row.product.id)} row={row}><CompareToggleButton productOptions={productOptions} productSlug={row.product.slug} /></SearchProductCard>
-                    <LiveSearchOffers pinduoduoOffers={row.livePinduoduoOffers} product={row.product} taobaoOffers={row.liveTaobaoOffers} />
+                    <LiveSearchOffers attempted={Boolean(searchQuery.query && searchContext.matcher === "phone")} pinduoduoOffers={row.livePinduoduoOffers} product={row.product} taobaoOffers={row.liveTaobaoOffers} />
                   </div>
                 ))}
               </div>

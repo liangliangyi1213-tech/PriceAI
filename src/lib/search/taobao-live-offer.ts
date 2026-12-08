@@ -17,4 +17,6 @@ export type LiveTaobaoProductOffer = {
   providerIndicators: readonly PlatformIndicator[];
   productUrl: string | null;
   source: "live";
+  /** Actual response observation time; absent for historical fixtures without it. */
+  fetchedAt?: string;
 };

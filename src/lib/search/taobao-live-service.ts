@@ -8,6 +8,7 @@ import { createTaobaoIndicators } from "@/lib/platforms/indicator-policy";
 import type { Product } from "@/types/catalog";
 
 import type { LiveTaobaoProductOffer } from "./taobao-live-offer";
+import { safeTaobaoListingLink } from "./live-listing-link";
 
 const CACHE_TTL_MS = 600_000;
 const DEFAULT_REQUEST_DEADLINE_MS = 8_000;
@@ -30,23 +31,13 @@ type ServiceOptions = {
   timeoutMs?: number;
 };
 
-function safeHttpsUrl(value: string | null): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-function publicOffer(product: Product, result: TaobaoPhoneOfferResult): LiveTaobaoProductOffer | null {
+function publicOffer(product: Product, result: TaobaoPhoneOfferResult, fetchedAt: string): LiveTaobaoProductOffer | null {
   if (result.match.status !== "matched") return null;
   const offer = result.offer;
   const itemId = offer.itemId.trim();
   const title = offer.title.trim();
   const merchant = offer.shopTitle.trim();
-  if (!itemId || !title || !merchant || !Number.isFinite(offer.salePrice) || offer.salePrice <= 0) return null;
+  if (!itemId || !title || !Number.isFinite(offer.salePrice) || offer.salePrice <= 0) return null;
   const promotionPrice = offer.promotionPrice !== null
     && Number.isFinite(offer.promotionPrice)
     && offer.promotionPrice > 0
@@ -72,8 +63,9 @@ function publicOffer(product: Product, result: TaobaoPhoneOfferResult): LiveTaob
     promotionPrice,
     promotionTags,
     providerIndicators: createTaobaoIndicators(offer),
-    productUrl: safeHttpsUrl(offer.clickUrl),
+    productUrl: safeTaobaoListingLink(offer.clickUrl),
     source: "live",
+    fetchedAt,
   };
 }
 
@@ -126,8 +118,9 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
           timeoutMs,
         );
         const seen = new Set<string>();
+        const fetchedAt = new Date(now()).toISOString();
         const offers = results.flatMap((result) => {
-          const mapped = publicOffer(product, result);
+          const mapped = publicOffer(product, result, fetchedAt);
           if (!mapped || seen.has(mapped.itemId)) return [];
           seen.add(mapped.itemId);
           return [mapped];

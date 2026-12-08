@@ -19,6 +19,7 @@ export type LivePlatformListing = {
   conditionNote?: string;
   tags?: readonly string[];
   metadataItems?: readonly string[];
+  fetchedAt?: string;
   href?: string | null;
   actionLabel?: string;
   platformLabel: string;
@@ -66,6 +67,9 @@ export function LivePlatformOffers({
           <p className="line-clamp-3 min-h-[3.75rem] break-words text-sm font-semibold leading-5 text-slate-900 [overflow-wrap:anywhere]" title={listing.title}>{listing.title}</p>
           <p className="mt-1 text-xs leading-5 text-slate-500">{listing.specificationNote}</p>
           <p className="mt-1 min-h-5 truncate text-xs leading-5 text-slate-400" title={listing.merchant ?? undefined}>{listing.merchant ? `店铺：${listing.merchant}` : "店铺信息暂缺"}</p>
+          {listing.fetchedAt && Number.isFinite(Date.parse(listing.fetchedAt)) ? (
+            <p className="mt-1 break-words text-xs leading-5 text-slate-500">抓取时间：<time dateTime={listing.fetchedAt}>{new Date(listing.fetchedAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })}（北京时间）</time></p>
+          ) : null}
 
           <div aria-label={`${listing.primaryPriceLabel ?? "当前价格"} ${formatPrice(listing.primaryPrice)}`} className="mt-3 min-w-0">
             <p className="text-[11px] font-medium text-slate-500">{listing.primaryPriceLabel ?? "当前价格"}</p>

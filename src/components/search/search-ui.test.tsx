@@ -270,7 +270,7 @@ describe("live Taobao offer presentation", () => {
     expect(html).not.toContain("淘宝平台年销量指标：1万+ · 近30天淘宝推广量：12,500");
     expect(html).not.toContain("销量 12500");
     expect(html).not.toContain("暂无销量");
-    expect(html).toContain("去淘宝看看");
+    expect(html).toContain("前往淘宝查看");
     expect(html).toContain("data-platform-badge=\"淘宝\"");
     expect(html.indexOf("data-platform-badge=\"淘宝\"")).toBeLessThan(html.indexOf("data-live-offer-image=\"true\""));
     expect(html).toContain('alt="iPhone 16 Pro"');
@@ -307,6 +307,37 @@ describe("live Taobao offer presentation", () => {
 
     expect(html).toContain("暂无可用跳转");
     expect(html).toContain("aria-disabled=\"true\"");
+  });
+
+  it("shows a real observation time but omits invalid times and untrusted outbound links", async () => {
+    const { LiveTaobaoOffers } = await import("./live-taobao-offers");
+    const html = renderToStaticMarkup(<LiveTaobaoOffers productName="iPhone 16 Pro" offers={[
+      taobaoOffer({ merchant: "", image: null, fetchedAt: "2026-12-08T01:02:03.000Z", productUrl: "https://untrusted.example/item" }),
+    ]} />);
+    expect(html).toContain("商品级参考，具体规格待确认");
+    expect(html).toContain("抓取时间");
+    expect(html).toContain('dateTime="2026-12-08T01:02:03.000Z"');
+    expect(html).toContain("店铺信息暂缺");
+    expect(html).not.toContain("https://untrusted.example/item");
+    const missing = renderToStaticMarkup(<LiveTaobaoOffers productName="iPhone 16 Pro" offers={[
+      taobaoOffer({ fetchedAt: "invalid", productUrl: null }),
+    ]} />);
+    expect(missing).not.toContain("抓取时间");
+  });
+
+  it("explains an attempted live lookup with no results without replacing Catalog content", async () => {
+    const { LiveSearchOffers } = await import("./live-search-offers");
+    const html = renderToStaticMarkup(<LiveSearchOffers attempted product={phones[0]} pinduoduoOffers={[]} taobaoOffers={[]} />);
+    expect(html).toContain("暂未获取到匹配的平台参考报价");
+    expect(html).toContain("不影响上方 Catalog 已收录报价");
+  });
+
+  it("labels a PDD group price with its condition instead of an unconditional price", async () => {
+    const { LivePinduoduoOffers } = await import("./live-pinduoduo-offers");
+    const html = renderToStaticMarkup(<LivePinduoduoOffers product={phones[0]} offers={[
+      liveOffer({ price: 6999, groupPrice: 6999, normalPrice: 7999 }),
+    ]} />);
+    expect(html).toContain("拼团参考价（需满足平台拼团条件）");
   });
 
   it("uses the same external live-offer area and card skeleton for Pinduoduo", async () => {

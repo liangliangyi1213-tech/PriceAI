@@ -46,6 +46,17 @@ function adapterWith(items: LiveTaobaoOffer[]) {
 }
 
 describe("live Taobao product offers", () => {
+  it("preserves a matched listing with missing optional shop data and records its response observation time", async () => {
+    const target = product("xiaomi-15");
+    const service = createLiveTaobaoService({
+      adapter: adapterWith([offer("Xiaomi 小米15 全新手机", { shopTitle: "", clickUrl: "https://unknown.example/item" })]),
+      now: () => Date.parse("2026-12-08T01:02:03.000Z"),
+    });
+    const results = await service([target]);
+    expect(results.get(target.id)?.[0]).toMatchObject({
+      merchant: "", productUrl: null, variantId: null, fetchedAt: "2026-12-08T01:02:03.000Z",
+    });
+  });
   it("publishes a strictly matched Xiaomi 15 listing without inventing a variant", async () => {
     const target = product("xiaomi-15");
     const service = createLiveTaobaoService({ adapter: adapterWith([offer("Xiaomi 小米15 全新手机")]) });

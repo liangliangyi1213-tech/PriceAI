@@ -9,12 +9,16 @@ export function LiveSearchOffers({
   pinduoduoOffers,
   taobaoOffers,
   product,
+  attempted = false,
 }: {
   pinduoduoOffers: readonly LivePinduoduoOffer[];
   taobaoOffers: readonly LiveTaobaoProductOffer[];
   product: Product;
+  attempted?: boolean;
 }) {
-  if (!pinduoduoOffers.length && !taobaoOffers.length) return null;
+  if (!pinduoduoOffers.length && !taobaoOffers.length) return attempted
+    ? <p className="min-w-0 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-500">暂未获取到匹配的平台参考报价，可能暂无匹配或平台暂不可用；不影响上方 Catalog 已收录报价。</p>
+    : null;
 
   return (
     <section aria-label="实时平台报价" className="min-w-0 rounded-2xl border border-blue-100 bg-blue-50/35 p-3 sm:p-4">
