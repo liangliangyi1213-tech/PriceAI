@@ -11,6 +11,7 @@ import type { LiveTaobaoProductOffer } from "./taobao-live-offer";
 import { safeTaobaoListingLink } from "./live-listing-link";
 import { LiveSourceTimeout, type LiveSourceObserver } from "./live-source-state";
 import { prepareLiveTaobaoOffers } from "./taobao-live-presentation";
+import { createCoverageReport, emitCoverage, recordResponse, recordTaobaoSelection, type CoverageObserver, type CoverageSource, type ResponseCounts } from "./live-coverage-diagnostics";
 
 const CACHE_TTL_MS = 600_000;
 const DEFAULT_REQUEST_DEADLINE_MS = 8_000;
@@ -20,7 +21,7 @@ type ProductSearchAdapter = {
   searchPhoneOffersForProduct(
     product: Product,
     options?: PlatformSearchOptions,
-    requestOptions?: { signal?: AbortSignal },
+    requestOptions?: { signal?: AbortSignal; onResponseCounts?: (counts: ResponseCounts) => void },
   ): Promise<TaobaoPhoneOfferResult[]>;
 };
 
@@ -31,6 +32,8 @@ type ServiceOptions = {
   cache?: TaobaoLiveOfferCache;
   now?: () => number;
   timeoutMs?: number;
+  coverage?: CoverageObserver;
+  coverageSource?: CoverageSource;
 };
 
 function publicOffer(product: Product, result: TaobaoPhoneOfferResult, fetchedAt: string): LiveTaobaoProductOffer | null {
@@ -106,6 +109,9 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
     const adapter = options.adapter === undefined ? defaultAdapter() : options.adapter;
     if (!adapter) {
       products.forEach((product) => onStatus?.(product.id, "not_configured"));
+      const report = createCoverageReport("taobao", options.coverageSource ?? (options.adapter === undefined ? "platform_response" : "unverified"));
+      report.status = "not_configured";
+      emitCoverage(report, options.coverage);
       return new Map();
     }
     const timestamp = now();
@@ -114,26 +120,45 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
     }
 
     const entries = await Promise.all(products.map(async (product) => {
+      const report = createCoverageReport("taobao", options.coverageSource ?? (options.adapter === undefined ? "platform_response" : "unverified"));
       const cacheKey = `${product.id}:${product.name.normalize("NFKC").trim().toLowerCase()}`;
       const cached = cache.get(cacheKey);
       if (cached) {
+        report.cache = "hit";
+        report.status = cached.offers.length ? "matched" : "no_match";
+        report.selection.delivered = report.selection.referenceDelivered = cached.offers.length;
+        report.selection.initiallyVisible = Math.min(3, cached.offers.length);
+        emitCoverage(report, options.coverage);
         onStatus?.(product.id, cached.offers.length ? "matched" : "no_match");
         return [product.id, cached.offers] as const;
       }
       try {
+        report.cache = "miss";
+        report.requests.attempted = 1;
         const results = await withDeadline(
-          (signal) => adapter.searchPhoneOffersForProduct(product, {}, { signal }),
+          (signal) => adapter.searchPhoneOffersForProduct(product, {}, { signal, onResponseCounts: (counts) => recordResponse(report, counts) }),
           timeoutMs,
         );
+        report.requests.succeeded = 1;
         const fetchedAt = new Date(now()).toISOString();
-        const offers = prepareLiveTaobaoOffers(results.flatMap((result) => {
+        const eligible = results.flatMap((result) => {
           const mapped = publicOffer(product, result, fetchedAt);
           return mapped ? [mapped] : [];
-        })).slice(0, MAX_OFFERS_PER_PRODUCT);
+        });
+        const unique = prepareLiveTaobaoOffers(eligible);
+        const offers = unique.slice(0, MAX_OFFERS_PER_PRODUCT);
+        recordTaobaoSelection(report, results, eligible.length, unique.length);
+        report.status = offers.length ? "matched" : "no_match";
+        report.selection.delivered = report.selection.referenceDelivered = offers.length;
+        report.selection.initiallyVisible = Math.min(3, offers.length);
+        emitCoverage(report, options.coverage);
         cache.set(cacheKey, { offers, expiresAt: now() + CACHE_TTL_MS });
         onStatus?.(product.id, offers.length ? "matched" : "no_match");
         return [product.id, offers] as const;
       } catch (error) {
+        report.requests.failed = report.requests.attempted - report.requests.succeeded;
+        report.status = error instanceof LiveSourceTimeout ? "timeout" : "unavailable";
+        emitCoverage(report, options.coverage);
         // Optional live data must never replace or break the catalog search.
         onStatus?.(product.id, error instanceof LiveSourceTimeout ? "timeout" : "unavailable");
         return [product.id, []] as const;

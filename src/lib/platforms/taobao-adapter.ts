@@ -92,7 +92,7 @@ export class TaobaoAdapter implements PlatformAdapter {
   async searchPhoneOffersForProduct(
     product: Product,
     options: PlatformSearchOptions = {},
-    requestOptions: { signal?: AbortSignal } = {},
+    requestOptions: { signal?: AbortSignal; onResponseCounts?: (counts: { rawCount: number; parsedCount: number; parseObservations?: TaobaoMaterialSearchResponse["parseDiagnostics"] }) => void } = {},
   ): Promise<TaobaoPhoneOfferResult[]> {
     if (!this.options.client) throw new PlatformAuthError("taobao");
     try {
@@ -103,9 +103,11 @@ export class TaobaoAdapter implements PlatformAdapter {
       };
       const response = requestOptions.signal
         ? await this.options.client.searchPhoneGoods(
-          createTaobaoPhoneSearchKeyword(product), searchOptions, requestOptions,
+          createTaobaoPhoneSearchKeyword(product), searchOptions, { signal: requestOptions.signal },
         )
         : await this.options.client.searchPhoneGoods(createTaobaoPhoneSearchKeyword(product), searchOptions);
+      try { requestOptions.onResponseCounts?.({ rawCount: response.rawCount, parsedCount: response.items.length, parseObservations: response.parseDiagnostics }); }
+      catch { /* Optional aggregate observer cannot affect product matching. */ }
       return response.items.map((offer) => ({ offer, match: matchTaobaoPhoneOffer(offer, product) }));
     } catch (error) {
       throw toSafePlatformError("taobao", error);

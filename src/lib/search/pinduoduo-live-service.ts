@@ -5,6 +5,7 @@ import type { Product } from "@/types/catalog";
 import { selectLivePinduoduoOffersWithDiagnostics, type LivePinduoduoOffer } from "./pinduoduo-live-offer";
 import { runPinduoduoRecallExperiment, type RecallExperimentResult } from "./pinduoduo-recall-experiment";
 import { LiveSourceTimeout, type LiveSourceObserver } from "./live-source-state";
+import { createCoverageReport, emitCoverage, recordPinduoduoSelection, recordResponse, type CoverageObserver, type CoverageSource } from "./live-coverage-diagnostics";
 
 const CACHE_TTL_MS = 600_000;
 const MAX_GOODS_PER_QUERY = 400;
@@ -31,6 +32,8 @@ type ServiceOptions = {
   maxCacheEntries?: number;
   timeoutMs?: number;
   diagnostic?: (event: PinduoduoDiagnosticEvent) => void;
+  coverage?: CoverageObserver;
+  coverageSource?: CoverageSource;
 };
 
 type ApiMethod = "pdd.ddk.goods.search" | "pdd.ddk.goods.recommend.get";
@@ -45,7 +48,11 @@ export type PinduoduoDiagnosticEvent =
         | { success: false; skuPermissionStatus: "denied" | "unknown"; errorCode: string | number | null; subCode: string | number | null; subMessage: string | null }));
 
 function defaultDiagnostic(event: PinduoduoDiagnosticEvent): void {
-  console.info("[pdd-live]", JSON.stringify(event));
+  // Legacy diagnostics may contain arbitrary provider failure text. Default
+  // logs retain only aggregate numeric/boolean facts and the fixed event tag.
+  const counts = Object.fromEntries(Object.entries(event).filter(([, value]) =>
+    typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))));
+  console.info("[pdd-live]", JSON.stringify({ event: event.event, ...counts }));
 }
 
 function safeProviderFailure(error: unknown) {
@@ -85,11 +92,14 @@ export function createLivePinduoduoService(options: ServiceOptions = {}) {
   return async function getLivePinduoduoOffers(products: readonly Product[], query: string, onStatus?: LiveSourceObserver): Promise<Map<string, LivePinduoduoOffer[]>> {
     const key = query.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
     if (!key) return new Map();
+    const report = createCoverageReport("pinduoduo", options.coverageSource ?? (options.client === undefined ? "platform_response" : "unverified"));
     const experimentEnabled = process.env.PDD_RECALL_EXPERIMENT === "1"
       || (process.env.VERCEL_ENV === "production" && PRODUCTION_RECALL_EXPERIMENT_QUERIES.has(key));
     try {
       const client = options.client === undefined ? createPinduoduoClientFromEnv() : options.client;
       if (!client) {
+        report.status = "not_configured";
+        emitCoverage(report, options.coverage);
         products.forEach((product) => onStatus?.(product.id, "not_configured"));
         return new Map();
       }
@@ -98,6 +108,7 @@ export function createLivePinduoduoService(options: ServiceOptions = {}) {
         if (entry.expiresAt <= timestamp) cache.delete(cachedKey);
       }
       let goods = cache.get(key)?.goods;
+      report.cache = goods ? "hit" : "miss";
       let source: "search" | "recommend" = "search";
       if (!goods) {
         const poolResult = await withDeadline(async (signal) => {
@@ -118,7 +129,13 @@ export function createLivePinduoduoService(options: ServiceOptions = {}) {
           for (let page = 1; page <= MAX_SEARCH_PAGES; page += 1) {
             let search;
             try {
+              report.requests.attempted += 1;
               search = await client.searchGoods(key, { limit: 100, page }, { signal });
+              report.requests.succeeded += 1;
+              recordResponse(report, { rawCount: search.rawCount, parsedCount: search.goods.length, parseObservations: {
+                missing_identity: search.parseDiagnostics.missingGoodsIdCount, missing_title: search.parseDiagnostics.missingNameCount,
+                invalid_price: search.parseDiagnostics.missingNormalPriceCount,
+              } });
               diagnostic({ event: "api_response", method: "pdd.ddk.goods.search", success: true, providerTotal: search.total, rawCount: search.rawCount, parsedCount: search.goods.length, ...search.parseDiagnostics });
             } catch (error) {
               diagnostic({ event: "api_response", method: "pdd.ddk.goods.search", success: false, ...safeProviderFailure(error) });
@@ -128,7 +145,13 @@ export function createLivePinduoduoService(options: ServiceOptions = {}) {
               if (page > 1 || searchedGoods.length) return { goods: searchedGoods, searchId: search.searchId };
               source = "recommend";
               try {
+                report.requests.attempted += 1;
                 const recommend = await client.getRecommendedGoods({ limit: MAX_RECOMMENDED_GOODS_PER_REQUEST }, { signal });
+                report.requests.succeeded += 1;
+                recordResponse(report, { rawCount: recommend.rawCount, parsedCount: recommend.goods.length, parseObservations: {
+                  missing_identity: recommend.parseDiagnostics.missingGoodsIdCount, missing_title: recommend.parseDiagnostics.missingNameCount,
+                  invalid_price: recommend.parseDiagnostics.missingNormalPriceCount,
+                } });
                 diagnostic({ event: "api_response", method: "pdd.ddk.goods.recommend.get", success: true, providerTotal: recommend.total, rawCount: recommend.rawCount, parsedCount: recommend.goods.length, ...recommend.parseDiagnostics });
                 return { goods: recommend.goods, searchId: recommend.searchId };
               } catch (error) {
@@ -182,16 +205,29 @@ export function createLivePinduoduoService(options: ServiceOptions = {}) {
         // Whitelist parsed public fields. Never retain request signing material,
         // goods_sign, response envelopes, arbitrary extra properties or errors.
         goods = pool.slice(0, MAX_GOODS_PER_QUERY).map(publicGoods);
+        if (pool.length > goods.length) report.losses.push({ stage: "pool_limit", count: pool.length - goods.length, unit: "response_rows" });
         cache.delete(key);
         while (cache.size >= maxEntries) cache.delete(cache.keys().next().value!);
         cache.set(key, { goods, expiresAt: now() + CACHE_TTL_MS });
       }
       // Keep more already-returned matches without increasing provider requests.
       const selected = selectLivePinduoduoOffersWithDiagnostics(products, key, goods, 20);
+      recordPinduoduoSelection(report, selected.diagnostics);
+      report.missingOptional = { image: goods.filter((item) => !item.goodsImageUrl && !item.goodsThumbnailUrl).length,
+        shop: goods.filter((item) => !item.mallName?.trim()).length, link: null };
+      const delivered = [...selected.offers.values()];
+      report.selection.delivered = selected.diagnostics.selectedCount;
+      report.selection.referenceDelivered = delivered.flat().filter((offer) => offer.variantId === null).length;
+      report.selection.initiallyVisible = delivered.reduce((count, offers) => count + Math.min(3, offers.length), 0);
+      report.status = selected.offers.size ? "matched" : "no_match";
+      emitCoverage(report, options.coverage);
       diagnostic({ event: "selection", source, ...selected.diagnostics });
       products.forEach((product) => onStatus?.(product.id, selected.offers.get(product.id)?.length ? "matched" : "no_match"));
       return selected.offers;
     } catch (error) {
+      report.requests.failed = report.requests.attempted - report.requests.succeeded;
+      report.status = error instanceof LiveSourceTimeout ? "timeout" : "unavailable";
+      emitCoverage(report, options.coverage);
       // An optional live source must never replace or break the catalog.
       products.forEach((product) => onStatus?.(product.id, error instanceof LiveSourceTimeout ? "timeout" : "unavailable"));
       return new Map();

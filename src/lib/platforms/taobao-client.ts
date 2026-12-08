@@ -61,6 +61,7 @@ export type LiveTaobaoOffer = {
 export type TaobaoMaterialSearchResponse = {
   items: LiveTaobaoOffer[];
   rawCount: number;
+  parseDiagnostics?: { missing_identity: number; missing_title: number; invalid_price: number; invalid_record: number };
 };
 
 export type TaobaoMaterialSearchOptions = {
@@ -197,9 +198,9 @@ export function signTaobaoRequest(parameters: RequestParameters, appSecret: stri
   return createHash("md5").update(`${appSecret}${serialized}${appSecret}`, "utf8").digest("hex").toUpperCase();
 }
 
-function parseLiveTaobaoOffer(value: unknown): LiveTaobaoOffer | null {
+function parseLiveTaobaoOffer(value: unknown, diagnostics: NonNullable<TaobaoMaterialSearchResponse["parseDiagnostics"]>): LiveTaobaoOffer | null {
   const item = record(value);
-  if (!item) return null;
+  if (!item) { diagnostics.invalid_record += 1; return null; }
   // Live material searches nest merchandise facts and price facts, while some
   // documented fixtures retain the older flat field layout. Support both.
   const basic = record(item.item_basic_info);
@@ -211,6 +212,9 @@ function parseLiveTaobaoOffer(value: unknown): LiveTaobaoOffer | null {
   const title = optionalString(basicValue("title"));
   const shopTitle = optionalString(basicValue("shop_title"));
   const salePrice = positivePrice(promotionValue("zk_final_price"));
+  if (!itemId) diagnostics.missing_identity += 1;
+  if (!title) diagnostics.missing_title += 1;
+  if (salePrice === null) diagnostics.invalid_price += 1;
   if (!itemId || !title || salePrice === null) return null;
 
   return {
@@ -261,7 +265,9 @@ export function parseTaobaoMaterialResponse(value: unknown): TaobaoMaterialSearc
   const mapData = resultList && typeof resultList === "object" && !Array.isArray(resultList)
     ? (resultList as Record<string, unknown>).map_data : [];
   const entries = Array.isArray(mapData) ? mapData : [];
-  return { rawCount: entries.length, items: entries.map(parseLiveTaobaoOffer).filter((item): item is LiveTaobaoOffer => item !== null) };
+  const parseDiagnostics = { missing_identity: 0, missing_title: 0, invalid_price: 0, invalid_record: 0 };
+  const items = entries.map((entry) => parseLiveTaobaoOffer(entry, parseDiagnostics)).filter((item): item is LiveTaobaoOffer => item !== null);
+  return { rawCount: entries.length, items, parseDiagnostics };
 }
 
 export class TaobaoClient {
