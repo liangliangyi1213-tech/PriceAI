@@ -42,6 +42,7 @@ export default function Preview() {
     <LiveSearchOffers attempted product={product} pinduoduoOffers={[
       pdd,
       { ...pdd, goodsId: "preview-pdd-missing", title: "测试商品：无店铺、无时间、无优惠、无外链", merchant: "", fetchedAt: "", hasCoupon: false, couponAmount: undefined, couponMinOrderAmount: undefined, groupPrice: undefined, providerIndicators: [] },
+      ...Array.from({ length: 4 }, (_, index) => ({ ...pdd, goodsId: `preview-pdd-extra-${index}`, title: `测试商品：独立平台商品 ${index + 3}` })),
     ]} taobaoOffers={[
       taobao,
       { ...taobao, itemId: "preview-taobao-missing", title: "测试商品：缺少时间与链接", merchant: "测试店铺 B", productUrl: null, fetchedAt: undefined, promotionPrice: null },

@@ -39,5 +39,5 @@ export function LivePinduoduoOffers({ offers, product }: { offers: readonly Live
         : "商品级参考，具体规格待确认。具体规格未确认，不参与同规格最低价、价格筛选、排序或 PriceAI 评分。",
     };
   });
-  return <LivePlatformOffers ariaLabel="实时拼多多报价" listings={listings} notice="只有明确绑定当前商品规格的实时价才可参与同规格可比最低价；所有实时报价均不计入 PriceAI 评分。" title="实时拼多多报价" />;
+  return <LivePlatformOffers ariaLabel="实时拼多多报价" defaultVisibleCount={3} expandLabel={`查看其余 ${Math.max(0, listings.length - 3)} 条拼多多报价`} collapseLabel="收起拼多多报价" listings={listings} notice="只有明确绑定当前商品规格的实时价才可参与同规格可比最低价；所有实时报价均不计入 PriceAI 评分。" title="实时拼多多报价" />;
 }

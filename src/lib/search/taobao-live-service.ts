@@ -10,10 +10,11 @@ import type { Product } from "@/types/catalog";
 import type { LiveTaobaoProductOffer } from "./taobao-live-offer";
 import { safeTaobaoListingLink } from "./live-listing-link";
 import { LiveSourceTimeout, type LiveSourceObserver } from "./live-source-state";
+import { prepareLiveTaobaoOffers } from "./taobao-live-presentation";
 
 const CACHE_TTL_MS = 600_000;
 const DEFAULT_REQUEST_DEADLINE_MS = 8_000;
-const MAX_OFFERS_PER_PRODUCT = 5;
+const MAX_OFFERS_PER_PRODUCT = 20;
 
 type ProductSearchAdapter = {
   searchPhoneOffersForProduct(
@@ -124,14 +125,11 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
           (signal) => adapter.searchPhoneOffersForProduct(product, {}, { signal }),
           timeoutMs,
         );
-        const seen = new Set<string>();
         const fetchedAt = new Date(now()).toISOString();
-        const offers = results.flatMap((result) => {
+        const offers = prepareLiveTaobaoOffers(results.flatMap((result) => {
           const mapped = publicOffer(product, result, fetchedAt);
-          if (!mapped || seen.has(mapped.itemId)) return [];
-          seen.add(mapped.itemId);
-          return [mapped];
-        }).slice(0, MAX_OFFERS_PER_PRODUCT);
+          return mapped ? [mapped] : [];
+        })).slice(0, MAX_OFFERS_PER_PRODUCT);
         cache.set(cacheKey, { offers, expiresAt: now() + CACHE_TTL_MS });
         onStatus?.(product.id, offers.length ? "matched" : "no_match");
         return [product.id, offers] as const;

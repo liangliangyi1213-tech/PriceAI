@@ -186,7 +186,8 @@ export function createLivePinduoduoService(options: ServiceOptions = {}) {
         while (cache.size >= maxEntries) cache.delete(cache.keys().next().value!);
         cache.set(key, { goods, expiresAt: now() + CACHE_TTL_MS });
       }
-      const selected = selectLivePinduoduoOffersWithDiagnostics(products, key, goods);
+      // Keep more already-returned matches without increasing provider requests.
+      const selected = selectLivePinduoduoOffersWithDiagnostics(products, key, goods, 20);
       diagnostic({ event: "selection", source, ...selected.diagnostics });
       products.forEach((product) => onStatus?.(product.id, selected.offers.get(product.id)?.length ? "matched" : "no_match"));
       return selected.offers;

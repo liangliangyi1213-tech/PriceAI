@@ -392,7 +392,7 @@ describe("live Taobao offer presentation", () => {
     expect(html).not.toContain("同规格实时价格");
   });
 
-  it("deduplicates exact items and conservative same-shop near-duplicates before sorting", async () => {
+  it("deduplicates exact item IDs but preserves distinct same-shop near-identical listings", async () => {
     const { LiveTaobaoOffers } = await import("./live-taobao-offers");
     const html = renderToStaticMarkup(<LiveTaobaoOffers productName="iPhone 16 Pro" offers={[
       taobaoOffer({ itemId: "duplicate", title: "Apple iPhone 16 Pro 官方手机", image: null, productUrl: null, salePrice: 7_999 }),
@@ -401,7 +401,7 @@ describe("live Taobao offer presentation", () => {
       taobaoOffer({ itemId: "other-shop", title: "Apple iPhone 16 Pro 官方手机", merchant: "另一家店", salePrice: 7_699 }),
     ]} />);
 
-    expect((html.match(/data-live-offer-card=/g) ?? []).length).toBe(2);
+    expect((html.match(/data-live-offer-card=/g) ?? []).length).toBe(3);
     expect(html).toContain("官方立减");
     expect(html.indexOf("Apple 授权店")).toBeLessThan(html.indexOf("另一家店"));
   });

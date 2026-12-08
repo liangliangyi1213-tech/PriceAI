@@ -15,7 +15,9 @@ const BRAND_ALIASES: [RegExp, string][] = [
 function normalizedText(value: string): string {
   let normalized = value.normalize("NFKC").toLowerCase();
   for (const [pattern, replacement] of BRAND_ALIASES) normalized = normalized.replace(pattern, ` ${replacement} `);
-  return normalized;
+  // Canonical phone family spelling: FindX8 and Find X8 name the same model.
+  // Preserve the number and all suffixes; this does not broaden model matching.
+  return normalized.replace(/\bfind\s*x(?=\d)/g, "find x");
 }
 
 /** Only explicit aliases and token boundaries; never fuzzy-match a model number. */

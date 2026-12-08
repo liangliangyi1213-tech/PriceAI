@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { TaobaoAdapter, mapTaobaoLiveOffer } from "./taobao-adapter";
+import { TaobaoAdapter, mapTaobaoLiveOffer, createTaobaoPhoneSearchKeyword } from "./taobao-adapter";
 import type { LiveTaobaoOffer } from "./taobao-client";
 import { phones } from "@/data/phones";
 
@@ -17,6 +17,13 @@ const liveOffer: LiveTaobaoOffer = {
 };
 
 describe("TaobaoAdapter", () => {
+  it.each([
+    ["huawei-mate-70-pro", "华为"], ["oppo-find-x8", "OPPO"], ["vivo-x200", "vivo"], ["xiaomi-redmi-k80", "REDMI"],
+  ])("includes the actual consumer brand in the query for %s", (slug, brand) => {
+    const keyword = createTaobaoPhoneSearchKeyword(phones.find((item) => item.slug === slug)!);
+    expect(keyword.toLowerCase()).toContain(brand.toLowerCase());
+    if (brand === "REDMI") expect(keyword).not.toContain("小米");
+  });
   it("uses salePrice as the comparable adapter price and retains conditional promotion price only as metadata", () => {
     const mapped = mapTaobaoLiveOffer(liveOffer);
 

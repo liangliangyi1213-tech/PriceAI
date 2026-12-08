@@ -137,6 +137,15 @@ describe("TaobaoClient", () => {
 });
 
 describe("parseTaobaoMaterialResponse", () => {
+  it("retains a valid listing without optional shop/image/link while rejecting required-field gaps", () => {
+    const result = parseTaobaoMaterialResponse({ tbk_dg_material_optional_upgrade_response: { result_list: { map_data: [
+      { ...rawItem, shop_title: null, pict_url: null, small_images: null, publish_info: null },
+      { ...rawItem, item_id: null }, { ...rawItem, title: "" }, { ...rawItem, zk_final_price: "0" },
+    ] } } });
+    expect(result.rawCount).toBe(4);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({ shopTitle: "", pictUrl: null, smallImages: [], clickUrl: null });
+  });
   it("maps the live nested material response schema", () => {
     const result = parseTaobaoMaterialResponse({
       tbk_dg_material_optional_upgrade_response: { result_list: { map_data: [nestedRawItem] } },

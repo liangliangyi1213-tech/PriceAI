@@ -211,7 +211,7 @@ function parseLiveTaobaoOffer(value: unknown): LiveTaobaoOffer | null {
   const title = optionalString(basicValue("title"));
   const shopTitle = optionalString(basicValue("shop_title"));
   const salePrice = positivePrice(promotionValue("zk_final_price"));
-  if (!itemId || !title || !shopTitle || salePrice === null) return null;
+  if (!itemId || !title || salePrice === null) return null;
 
   return {
     itemId,
@@ -220,7 +220,7 @@ function parseLiveTaobaoOffer(value: unknown): LiveTaobaoOffer | null {
     brandName: optionalString(basicValue("brand_name")),
     categoryId: identifier(basicValue("category_id")),
     categoryName: optionalString(basicValue("category_name")),
-    shopTitle,
+    shopTitle: shopTitle ?? "",
     sellerId: identifier(basicValue("seller_id")),
     pictUrl: safeUrl(basicValue("pict_url")),
     smallImages: stringList(basicValue("small_images")).flatMap((url) => safeUrl(url) ? [safeUrl(url)!] : []),

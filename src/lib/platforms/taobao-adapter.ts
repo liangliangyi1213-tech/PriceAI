@@ -6,6 +6,7 @@ import type { LiveTaobaoOffer, TaobaoClient, TaobaoMaterialSearchResponse } from
 import type { PlatformAdapter, PlatformSearchOptions, PlatformSearchResult, PlatformSearchSort } from "./types";
 import { createTaobaoIndicators } from "./indicator-policy";
 import type { Product } from "@/types/catalog";
+import { catalogProductBrandLabel, normalizeCatalogBrandAliases } from "@/lib/search/catalog-query-match";
 
 function boundedInteger(value: number | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(1, Math.floor(value)) : fallback;
@@ -52,7 +53,9 @@ type TaobaoAdapterClient = Pick<TaobaoClient, "searchPhoneGoods"> & Partial<Pick
 
 /** Creates a phone search keyword solely from PriceAI's canonical Product. */
 export function createTaobaoPhoneSearchKeyword(product: Product): string {
-  return `${product.name.replace(/\s+/g, "")} 手机`;
+  const brand = catalogProductBrandLabel(product);
+  const hasBrand = normalizeCatalogBrandAliases(product.name).includes(normalizeCatalogBrandAliases(brand));
+  return `${hasBrand ? "" : `${brand} `}${product.name.replace(/\s+/g, "")} 手机`;
 }
 
 export class TaobaoAdapter implements PlatformAdapter {
