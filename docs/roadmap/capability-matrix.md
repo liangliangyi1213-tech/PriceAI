@@ -23,7 +23,7 @@
 | WEB-03 全品类导航/筛选/对比/榜单 | partial | `search/category-context.ts`识别多个类目但只有 phone matcher；`ranking/categories.ts`其他类目 coming_soon；Compare 仍有芯片/电池列 | ✓/✓/—/?/? | 类目识别不是商品支持；K1-A、K4-A |
 | CAT-01 手机 Catalog 持久读模型 | completed | `catalog/repository.ts`并行读三表、`mapper.ts`保持 nullable/source；生产失败抛错，开发才显式 Mock fallback；repository/mapper.test.ts | ✓/✓/H/?/? | 不重新开发生产 fail-closed；当前数据真实性仍由每条来源决定 |
 | CAT-02 大目录查询能力 | partial | getProducts 全量读三表并在内存关联；getProductBySlug 也加载全目录 | ✓/✓/—/?/? | 不是查询分页/搜索索引服务；K4-B 基于测量优化，不能宣称已具备大规模性能 |
-| CAT-03 通用 Product/Variant 属性 | missing | `types/catalog.ts`的 category 只有 phone，storage/color/region/condition/performance 固定；初始 migration 的 category CHECK 也仅 phone | ✓/—/—/—/— | 扩第二类目前必须设计兼容属性与 schema，K1-B |
+| CAT-03 通用 Product/Variant 属性 | partial | K1-B `types/catalog-attributes.ts`、`catalog/attributes.ts`与`phone-attributes.ts`提供版本化只读契约/手机投影；旧 DTO 和数据库仍仅 phone；attributes/phone-attributes 测试覆盖离线品类隔离、精度、身份和空值 | ✓/✓/—/—/— | 数据库与运行 reader/writer 未切换；[演进设计](../architecture/catalog-attribute-schema-evolution.md)待独立实施，不自动启用新品类 |
 | CAT-04 Nullable facts 与持久 provenance | completed | `20261206122826...sql`放宽四事实字段、source whitelist/default unknown；mapper保留null；seed.sql显式source=seed；nullable migration/seed-contract.test.ts | ✓/✓/H/?/? | 用户报告 seed Offer 24/history 15 正确；当前远程 history登记状态仍须另核实，不能重跑历史SQL |
 
 ## 数据、识别与价格
@@ -87,3 +87,14 @@ K1-A 状态：`completed`（TypeScript 注册声明与兼容接入范围）；C�
 - Codex 环境先前标准构建遇到既有 Turbopack globals.css 子进程在连接前退出（exit 0）错误，未修改构建配置；用户随后已确认 Windows 本地标准构建成功。
 - K1-B 继续负责属性定义、手机兼容投影及数据库方案，K2负责真正的通用品类策略执行；本轮没有实现这些后续能力。
 - 2K-0 四份原始规划已单独提交为 `d3df75b`。本文本节是后续K1-A证据更新，不属于该文档提交。
+
+## K1-B 更新记录（2026-12-09，最终验收）
+
+K1-B 状态：`completed`（纯 TS 契约、手机只读兼容投影与数据库演进设计范围；用户已确认 Windows 本地标准 build 成功）；CAT-03 整体仍为 partial，不代表已实现全品类持久化或运行策略。
+
+- 不修改旧 Product/Variant/Offer 类型、mapper、页面或既有事实准入。新模型复用 Offer，performance 独立为 phone_v1 算法输入；原 ID、source 与 nullable facts 保留。
+- Product/Variant scope、显式缺失/不适用/冲突、五类属性值、定义版本、必需性与比较语义；数量采用有界十进制字符串和精确运算，属性相等不等于 SKU 确权。
+- 复用 K1-A 注册表：仅 phones 有运行 schema；食品/服装/美妆定义仅测试局部表达，planned/all/unknown 不获运行准入。
+- 定向 RED→GREEN 41 项通过；全量 1041 passed / 1 skipped（118个测试文件通过、1个跳过）。lint/typecheck/diff check 通过。跳过的是须显式启用的本地镜像集成测试，本轮未运行数据库。
+- Codex 环境先前标准 build 遇到既有 Turbopack `globals.css` 子进程在连接前退出（exit 0），报 `Failed to write app endpoint /page`；未改构建配置。用户随后已确认本轮 Windows 本地标准 `npm.cmd run build` 成功；这不等于本轮已验证远程数据、授权或部署。
+- 数据库方案与 SQL 仅文档草案；无新增 migration，无远程操作、回填或 schema 变化。建议 K1-C 独立审批，K2-A 复用本契约进行后续离线策略开发。

@@ -28,6 +28,7 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | K1-A | 扩展 WEB-03/MATCH-03 | 2K-0确认 | 一个品类能力注册源，兼容手机、未知fail closed；不迁移/接平台 | 注册/未知/现有搜索榜单金样回归 |
 | K1-B | 新增 CAT-03 | K1-A | 版本化属性契约、手机投影、一个离线第二类目；schema演进设计，DDL另批 | 不再用storage/performance占位，phone行为一致；迁移方案审查 |
+| K1-C（建议独立任务，未授权实施） | 扩展 CAT-03/DB-02 | K1-B 与独立数据库操作批准 | [属性载体演进](../architecture/catalog-attribute-schema-evolution.md)的现状核对、加法 migration 和本地兼容重放；远程执行另批 | 旧字段/身份/事实不变，回填幂等/冲突停止，版本/约束与恢复验证；未通过不写新品类 |
 | K2-A | 新增 MATCH-03 | K1-B | 通用品类dispatcher与完整证据契约；手机规则复用 | 不完整/冲突/跨Product/单Variant反例；真实SKU和价格绑定 |
 | K2-B | 新增 PRICE-02 | K1-B，比较准入依赖K2-A | 普通/条件/单位价契约与降级；不修改现有公式 | 无条件/条件隔离，缺分母不算单价，单位和币种不混比 |
 | K2-C | 扩展 SCORE-02/AI-02 | K2-A/B | 类目评分适用性、属性AI准入与hash版本 | unsupported=null；demo贯穿；算法基准非平台事实 |
