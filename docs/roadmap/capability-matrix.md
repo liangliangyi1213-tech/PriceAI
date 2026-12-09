@@ -74,3 +74,16 @@
 2A～2G 的图片生命周期/镜像基础、本地迁移治理；2H/2I 的来源展示与nullable状态；2J-1 Evidence Firewall；2J-2A～2D provenance/indicator/readiness/nullable facts；2J-3 Sync Gate；2J-4A/B 图片失败与淘宝取消；2J-5A/7A 参考报价；2J-6A Phone SKU Contract；2J-7B-1/2/3B 覆盖率修复与诊断基础：均已有对应代码/测试，不再泛化为“从零实现”任务。
 
 冻结不代表删除风险：新缺陷使用现有能力ID登记复现；外部验证使用needs_verification任务；全品类扩展使用missing/partial任务。京东、PDD真实SKU、授权镜像仍是blocked，不以重复调查接口充当进展。
+
+## K1-A 更新记录（2026-12-09，最终验收）
+
+K1-A 状态：`completed`（TypeScript 注册声明与兼容接入范围）；C✓ / O✓ / R— / D? / P?。用户已确认 Windows 本地标准 build 成功；这不等于已部署或可公开交付。
+
+- 扩展现有 `src/lib/search/category-context.ts`，没有另建重复注册表。统一 status、matcher、Variant/Score/AI/Sync 策略标识及 live reference/ranking 能力；这些是实现能力声明，不授予平台权限，也不替代各自事实准入。
+- `resolveCategoryCapability()` 对未知/原型键明确返回 unsupported；原 getSearchCategory 的未知值保留无权限 all 兼容路径，绝不回退 phone。
+- phones 为 supported；clothing/computers/headphones/appliances/beauty/household/food 为 planned，策略为空、能力关闭。all 是 aggregate，不是启用品类。
+- `src/lib/ranking/categories.ts`从同一注册源派生原四项榜单，不增加导航、路由或新品类页面。手机已有行为保持；WEB-03 仍为 partial，MATCH-03/属性模型未因此完成。
+- `category-capabilities.test.ts`新增20项RED→GREEN测试；原手机品类7项与全量回归通过。全量结果：1000 passed / 1 skipped；lint/typecheck/diff check通过。跳过的本地镜像集成测试需显式启用，本轮没有运行数据库。
+- Codex 环境先前标准构建遇到既有 Turbopack globals.css 子进程在连接前退出（exit 0）错误，未修改构建配置；用户随后已确认 Windows 本地标准构建成功。
+- K1-B 继续负责属性定义、手机兼容投影及数据库方案，K2负责真正的通用品类策略执行；本轮没有实现这些后续能力。
+- 2K-0 四份原始规划已单独提交为 `d3df75b`。本文本节是后续K1-A证据更新，不属于该文档提交。

@@ -1,6 +1,6 @@
 import type { Product } from "@/types/catalog";
 
-export const searchCategoryIds = ["all", "phones", "clothing", "computers", "headphones", "appliances"] as const;
+export const searchCategoryIds = ["all", "phones", "clothing", "computers", "headphones", "appliances", "beauty", "household", "food"] as const;
 
 export type SearchCategoryId = (typeof searchCategoryIds)[number];
 export type SearchMatcherId = "phone" | null;
@@ -22,6 +22,17 @@ export type SearchCategoryConfig = {
   matcher: SearchMatcherId;
   taobaoCategoryId?: string;
   facets: SearchFacetCapabilities;
+  status: "supported" | "planned" | "aggregate";
+  /** Implementation availability only: never grants platform rights or fact readiness. */
+  capabilities: Readonly<{
+    variantEvidence: "phone" | null;
+    scorePolicy: "phone_v1" | null;
+    aiFactsPolicy: "catalog_facts" | null;
+    catalogSyncPolicy: "phone_trust_gate" | null;
+    liveReferenceSearch: boolean;
+    ranking: boolean;
+  }>;
+  rankingPresentation?: Readonly<{ title: string; description: string; href: string | null }>;
 };
 
 export type SearchContext = SearchCategoryConfig & { source: SearchContextSource };
@@ -42,8 +53,13 @@ const PHONE_FACETS: SearchFacetCapabilities = {
   sales: true,
 };
 
+const NO_CAPABILITIES = Object.freeze({ variantEvidence: null, scorePolicy: null, aiFactsPolicy: null, catalogSyncPolicy: null, liveReferenceSearch: false, ranking: false });
+const planned = { status: "planned" as const, capabilities: NO_CAPABILITIES };
+const comingSoonDescription = "将在建立完整商品目录和评分模型后开放。";
+
 export const searchCategoryRegistry: Readonly<Record<SearchCategoryId, SearchCategoryConfig>> = {
   all: {
+    status: "aggregate", capabilities: NO_CAPABILITIES,
     id: "all",
     label: "全部商品",
     catalogCategories: [],
@@ -52,6 +68,9 @@ export const searchCategoryRegistry: Readonly<Record<SearchCategoryId, SearchCat
     facets: NO_FACETS,
   },
   phones: {
+    status: "supported",
+    capabilities: { variantEvidence: "phone", scorePolicy: "phone_v1", aiFactsPolicy: "catalog_facts", catalogSyncPolicy: "phone_trust_gate", liveReferenceSearch: true, ranking: true },
+    rankingPresentation: { title: "手机性价比榜", description: "综合当前收录报价、配置、口碑与保障，找到更值得关注的手机。", href: "/rankings/phones" },
     id: "phones",
     label: "手机",
     catalogCategories: ["phone"],
@@ -61,6 +80,7 @@ export const searchCategoryRegistry: Readonly<Record<SearchCategoryId, SearchCat
     facets: PHONE_FACETS,
   },
   clothing: {
+    ...planned,
     id: "clothing",
     label: "服饰",
     catalogCategories: ["clothing", "shoes"],
@@ -69,6 +89,8 @@ export const searchCategoryRegistry: Readonly<Record<SearchCategoryId, SearchCat
     facets: NO_FACETS,
   },
   computers: {
+    ...planned,
+    rankingPresentation: { title: "电脑榜单", description: comingSoonDescription, href: null },
     id: "computers",
     label: "电脑",
     catalogCategories: ["computer", "laptop"],
@@ -77,6 +99,8 @@ export const searchCategoryRegistry: Readonly<Record<SearchCategoryId, SearchCat
     facets: NO_FACETS,
   },
   headphones: {
+    ...planned,
+    rankingPresentation: { title: "耳机榜单", description: comingSoonDescription, href: null },
     id: "headphones",
     label: "耳机",
     catalogCategories: ["headphones"],
@@ -85,6 +109,8 @@ export const searchCategoryRegistry: Readonly<Record<SearchCategoryId, SearchCat
     facets: NO_FACETS,
   },
   appliances: {
+    ...planned,
+    rankingPresentation: { title: "家电榜单", description: comingSoonDescription, href: null },
     id: "appliances",
     label: "家电",
     catalogCategories: ["appliance"],
@@ -92,14 +118,23 @@ export const searchCategoryRegistry: Readonly<Record<SearchCategoryId, SearchCat
     matcher: null,
     facets: NO_FACETS,
   },
+  beauty: { ...planned, id: "beauty", label: "美妆个护", catalogCategories: ["beauty", "personal_care"], keywords: ["美妆", "个护", "口红", "护肤"], matcher: null, facets: NO_FACETS },
+  household: { ...planned, id: "household", label: "日用品", catalogCategories: ["household"], keywords: ["日用品"], matcher: null, facets: NO_FACETS },
+  food: { ...planned, id: "food", label: "食品", catalogCategories: ["food"], keywords: ["食品", "零食"], matcher: null, facets: NO_FACETS },
 };
 
+/** Explicit capability lookup; unknown is not a phone or an enabled category. */
+export function resolveCategoryCapability(value: unknown): { status: "supported" | "planned" | "aggregate"; config: SearchCategoryConfig } | { status: "unsupported"; config: null } {
+  if (typeof value !== "string") return { status: "unsupported", config: null };
+  const id = value.trim().toLowerCase();
+  if (!searchCategoryIds.includes(id as SearchCategoryId)) return { status: "unsupported", config: null };
+  const config = searchCategoryRegistry[id as SearchCategoryId];
+  return { status: config.status, config };
+}
+
 export function getSearchCategory(value: unknown): SearchCategoryConfig {
-  if (typeof value !== "string") return searchCategoryRegistry.all;
-  const normalized = value.trim().toLowerCase();
-  return searchCategoryIds.includes(normalized as SearchCategoryId)
-    ? searchCategoryRegistry[normalized as SearchCategoryId]
-    : searchCategoryRegistry.all;
+  // Legacy navigation compatibility: unknown remains an unprivileged all view.
+  return resolveCategoryCapability(value).config ?? searchCategoryRegistry.all;
 }
 
 function context(config: SearchCategoryConfig, source: SearchContextSource): SearchContext {
