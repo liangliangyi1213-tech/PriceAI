@@ -1,0 +1,76 @@
+# 能力与证据总表
+
+审查：2026-12-09；基线 `06d8116`。主入口：[项目主规划](priceai-master-plan.md)。本表是能力状态唯一事实表，新增任务先查询对应 ID。
+
+## 状态及证据定义
+
+- `completed`：表内限定范围的行为已实现，有代码与已知验收证据；不等于整个平台可公开交付。
+- `partial`：闭环中的部分能力存在，仍需具体扩展。
+- `missing`：当前调用链没有该能力。
+- `blocked`：外部授权、数据或执行条件阻塞；不要用重写已完成代码替代解决阻塞。
+- `needs_verification`：已有代码或历史报告，但当前目标环境/实际效果缺少证据。
+
+独立记录五个维度：C=代码路径已核读；O=离线测试；R=真实平台/远程验证；D=目标 commit 已部署；P=可公开交付。
+记号：✓=本轮核读代码或有明确本地执行证据；H=用户历史验收报告、本轮未复核；?=无当前证据；—=该行不适用。O✓引用同一代码基线此前实际运行的 980 passed / 1 skipped，不表示本轮重新运行。集成测试默认跳过，不包含在这次真实环境证明中。
+本轮未连接远程数据库、平台或 Vercel。D/P 不得由 push、文件存在或测试 fixture 推断。公开交付还须检查该功能完整依赖，不可将 C/O/R/D/P 合并成一个百分比。
+
+## 消费者与核心领域
+
+| ID / 能力范围 | 状态 | 实际入口和已核读行为 / 测试证据 | C/O/R/D/P | 剩余风险与下一步 |
+| --- | --- | --- | --- | --- |
+| WEB-01 手机消费者页面 | completed | `src/app/{page,search/page,products/[slug]/page,compare/page,rankings/phones/page}.tsx`；对应 page.test.tsx、search-ui.test.tsx 验证来源/空状态；历史桌面/390px 验收 | ✓/✓/H/?/? | 完成的是现有手机范围，新增类目不自动继承 UI 适用性 |
+| WEB-02 显式规格选择与跨页一致性 | partial | 详情固定取 `variants[0]`，榜单也按首 Variant；`compare-products.ts`取最低合格 Offer 所属 Variant | ✓/✓/—/?/? | 当前会显示规格，但没有统一用户选择状态；K4-A，不重新设计已验收卡片 |
+| WEB-03 全品类导航/筛选/对比/榜单 | partial | `search/category-context.ts`识别多个类目但只有 phone matcher；`ranking/categories.ts`其他类目 coming_soon；Compare 仍有芯片/电池列 | ✓/✓/—/?/? | 类目识别不是商品支持；K1-A、K4-A |
+| CAT-01 手机 Catalog 持久读模型 | completed | `catalog/repository.ts`并行读三表、`mapper.ts`保持 nullable/source；生产失败抛错，开发才显式 Mock fallback；repository/mapper.test.ts | ✓/✓/H/?/? | 不重新开发生产 fail-closed；当前数据真实性仍由每条来源决定 |
+| CAT-02 大目录查询能力 | partial | getProducts 全量读三表并在内存关联；getProductBySlug 也加载全目录 | ✓/✓/—/?/? | 不是查询分页/搜索索引服务；K4-B 基于测量优化，不能宣称已具备大规模性能 |
+| CAT-03 通用 Product/Variant 属性 | missing | `types/catalog.ts`的 category 只有 phone，storage/color/region/condition/performance 固定；初始 migration 的 category CHECK 也仅 phone | ✓/—/—/—/— | 扩第二类目前必须设计兼容属性与 schema，K1-B |
+| CAT-04 Nullable facts 与持久 provenance | completed | `20261206122826...sql`放宽四事实字段、source whitelist/default unknown；mapper保留null；seed.sql显式source=seed；nullable migration/seed-contract.test.ts | ✓/✓/H/?/? | 用户报告 seed Offer 24/history 15 正确；当前远程 history登记状态仍须另核实，不能重跑历史SQL |
+
+## 数据、识别与价格
+
+| ID / 能力范围 | 状态 | 实际入口和已核读行为 / 测试证据 | C/O/R/D/P | 剩余风险与下一步 |
+| MATCH-01 文本不能确权 Variant | completed | `matching/evidence.ts`、`search/products.ts` comparable gate；evidence/product-search/compare 测试 | ✓/✓/—/?/? | 所有新调用方必须使用现有 gate，不另造 UI-only 判断 |
+| MATCH-02 手机完整 SKU—价格证据契约 | completed | `matchPhoneSkuEvidence`要求真实SKU身份、完整属性、同SKU无条件价格；sku-evidence.test.ts覆盖单Variant也拒绝不完整证据 | ✓/✓/?/?/? | 测试证明规则，不证明任何真实平台已提供这种数据 |
+| MATCH-03 多品类匹配策略 | missing | 当前 matcher、VariantEvidenceAttributes 与 Sync matchPhoneProduct 都按手机组织 | ✓/—/—/—/— | K1-A/K1-B后做K2-A；不能把手机文本规则套到其他类目 |
+| TRUST-01 Canonical provenance / Fact Usage | completed | `catalog/provenance.ts`识别demo/recorded/verified/live/unknown；unknown非展示用途fail closed；provenance.test.ts | ✓/✓/—/?/? | catalog/platform_sync价格可作已收录比较，不等于实时核验；legacy Seed兼容仍在，移除须专门证据 |
+| TRUST-02 字段级来源证明与授权台账 | partial | source whitelist与使用policy已有；尚无跨平台/品类的权限、期限、证据责任人统一台账 | ✓/✓/?/?/? | source字符串不是授权文件或独立核验记录；K3-A |
+| IND-01 Provider indicator display-only | completed | `platforms/indicator-policy.ts`仅允许display；PDD两提示、淘宝annual/30d推广量独立；indicator-policy/search-ui测试 | ✓/✓/H/?/? | 不重复做销量隔离；新字段需明确语义再准入 |
+| PRICE-01 三层价格与条件/新鲜度展示 | completed | `search/products.ts`只选可比Variant实时价；PDD/TB live组件分普通/条件价；service保留缓存fetchedAt；对应测试 | ✓/✓/H/?/? | 完成当前商品级参考范围，不代表全网最低价或真实SKU覆盖 |
+| PRICE-02 通用币种/单位价/套装条件模型 | missing | 当前Offer只有数值price/originalPrice；PDD/TB各自携带条件字段；无统一单位换算契约 | ✓/—/—/—/— | K2-B；不得靠减券或单位价证明同SKU |
+| PDD-01 官方商品级参考链路 | partial | Client search/recommend→relevance→selector→live card；goodsSign不再映射SKU；Client/adapter/live/coverage测试 | ✓/✓/H/?/? | 既往真实调用用户报告存在；当前授权、真实首屏覆盖率未确认；K3-A/B |
+| PDD-02 真实同规格SKU报价 | blocked | 当前解析器不产出完整SKU属性与绑定价格；Phone契约不能补出上游数据 | ✓/✓/H/—/— | BL-02；暂停无依据接口开发，保留参考价 |
+| TB-01 官方商品级参考链路 | partial | material Client→strict Product Match→mapper→按item ID去重→card；client/adapter/live测试 | ✓/✓/H/?/? | 当前权利/额度及真实覆盖率待验证，不能由凭据或账号名推定 |
+| TB-02 真实同规格SKU报价 | blocked | 当前物料路径variantId=null，不提供可靠结构化SKU—价格证明 | ✓/✓/?/—/— | 未获得可用官方数据前不开发猜测链路 |
+| JD-01 真实接入 | blocked | `unsupported-platform-adapter.ts`的JdPlatformAdapter仍抛unavailable；registry.test.ts | ✓/✓/—/—/— | 授权用途限制历史结论；无真实实现，不把Mock京东当接入；BL-03 |
+| DIAG-01 聚合覆盖率漏斗 | completed | `live-coverage-diagnostics.ts`区分响应行/配对/页面；缓存原始数量null；live-coverage-diagnostics.test.ts | ✓/✓/?/?/? | reference统计不含旧recall/SKU辅助请求；不能给生产所有请求背书 |
+| DIAG-02 默认关闭的首屏执行器 | completed | `controlled-search-diagnostic.ts`与transport出口每平台1/总2、许可、Abort、source分离；14项离线测试 | ✓/✓/?/?/? | 已推送06d8116；不自动运行，无公开入口；真实执行仍需单独批准 |
+| DIAG-03 当前真实覆盖率 | needs_verification | 有执行器但没有本轮真实平台首屏报告 | ✓/✓/?/?/? | K3-B；不能把离线数量写作生产指标 |
+
+## 决策与治理基础设施
+
+| ID / 能力范围 | 状态 | 实际入口和已核读行为 / 测试证据 | C/O/R/D/P | 剩余风险与下一步 |
+| SCORE-01 手机公式/readiness | completed | `scoring/value-score.ts`保持既有公式；readiness拒绝不可信/缺失事实；after-sales=90标为算法基准；readiness/value-score测试 | ✓/✓/—/?/? | 当前演示Score可用，不是平台真实评分；价格基准和performance不能直接跨类目 |
+| SCORE-02 全品类评分适用策略 | missing | 无品类Score dispatcher或独立校准版本 | ✓/—/—/—/— | K2-C；不适用时null，不默认手机评分 |
+| AI-01 已准入Offer事实/缓存 | completed | `ai/product-insight.ts`逐字段构建facts，`facts-hash.ts`含provenance/readiness；cache upsert bounded网络重试；facts/cache测试 | ✓/✓/H/?/? | 完成事实来源边界；没有本轮真实模型/当前远程缓存验证 |
+| AI-02 通用属性与购买建议质量 | partial | ProductFacts.variant仍固定手机属性，specs为Catalog输入；只有旧品类解释 | ✓/✓/?/?/? | K2-C/K4-A：属性需来源/用途资格，不让AI推断同品、功效或市场事实 |
+| HIST-01 价格历史来源表达 | completed | history mapper保留source，presentation区分demo/同步/unknown；history相关测试 | ✓/✓/H/?/? | 图表有实现不代表存在真实历史序列；不同价格条件序列未来应隔离 |
+| SYNC-01 Trust Gate / writer | completed | plan检查平台、来源、SKU/结构化Variant和链接；writer区分mock/platform_sync与null；catalog-sync测试 | ✓/✓/H/?/? | gate是已有防线；不是所有未来来源的完整SKU授权证明 |
+| SYNC-02 真实平台正式Offer供给 | blocked | PDD product_only/preview边界，淘宝product_only，JD unavailable；runner拒绝不具备写入能力的来源 | ✓/✓/?/—/— | 不启动正式同步任务；dry-run仍可能写run审计，不等于零DB操作 |
+| IMG-01 Candidate/review/promotion | completed | candidate/review-service、原子RPC、primary events；review/promotion/并发测试；历史远程小米15人工验收 | ✓/✓/H/?/? | 仅人工审批/晋升，不能重复建自动审批 |
+| IMG-02 Discovery/去重/抑制/整理 | completed | discovery最多10产品、每平台active3；同source拒绝抑制、容量30天cooldown；治理测试与历史6→3验收 | ✓/✓/H/?/? | 仍依赖已有品类matcher，不因全品类目标扩张平台用途 |
+| IMG-03 统一resolver与可选故障降级 | completed | resolver/service/storage-resolver；Product不借Variant、图片库故障legacy/none；resolver/service/outage测试 | ✓/✓/H/?/? | Storage URL构造不检查object存在；浏览器加载失败为none，并非必然再试remote；REL-02需专门验收 |
+| IMG-04 Mirror/Job/Health/Deferred GC | completed | mirror-service/downloader/job-service、health exists/显式deep、GC只分析；对应测试含固定DNS与重试 | ✓/✓/H/?/? | 完成的是服务基础设施；没有生产调度/授权镜像承诺；promotion和镜像成功独立 |
+| IMG-05 平台镜像合法启用 | blocked | mirror-policy默认taobao/pdd/unknown remote_only | ✓/✓/?/—/— | BL-04；授权未确认不得启用Worker/复制第三方图片 |
+| IMG-06 自有公网HTTPS完整镜像验收 | needs_verification | local-mirror-pilot.integration.test.ts显式本地开关、fixture transport；历史受控公网验证未形成这里可追溯的完整成功证据 | ✓/✓/H/?/? | 本地DB/Storage历史验收≠真实公网下载；BL-05 |
+| ADMIN-01 内部图片工作台 | completed | admin/catalog-images页面/actions、签名HttpOnly Cookie与Origin检查；auth/admin测试 | ✓/✓/H/?/? | 临时内部管理员入口，不是用户注册/RBAC平台；扩运营角色另设计 |
+| DB-01 迁移与最小权限治理代码 | completed | 13个本地migration、events/job ACL和复合索引、nullable/source；migration/seed tests | ✓/✓/H/?/? | 历史12/12 remote登记与后续nullable人工部署是不同证据，不能假设13/13tracking已核对 |
+| DB-02 当前远程schema/history/advisor | needs_verification | 本轮只读本地文件，未运行远程introspection或advisor | ✓/—/H/?/? | 新migration前另做获批只读reconciliation，不重跑历史SQL |
+| REL-01 可选依赖失败隔离 | completed | image service typed catch、live独立失败、TaobaoAbort、AIcache最终失败仍返回insight；outage/live/cache测试 | ✓/✓/H/?/? | 不是所有未来模块的故障SLO；保留生产Catalog失败不回Mock |
+| OPS-01 CI/部署/监控与公开发布证据 | partial | package scripts有test/lint/typecheck/build；未见跟踪的.github工作流或vercel.json；历史Vercel部署为用户报告 | ✓/✓/H/?/? | 外部Vercel设置本轮不可见，06d8116 Ready未核实；K5证据包 |
+| PLAN-01 统一进度与依赖总表 | completed | 本文及其余三份规划文档；基于实际入口、约束与断言人工核对 | ✓/—/—/—/— | 仅文档流程，本轮未提交；需要每任务持续更新，无自动强制系统 |
+
+## 已完成历史成果的冻结范围
+
+2A～2G 的图片生命周期/镜像基础、本地迁移治理；2H/2I 的来源展示与nullable状态；2J-1 Evidence Firewall；2J-2A～2D provenance/indicator/readiness/nullable facts；2J-3 Sync Gate；2J-4A/B 图片失败与淘宝取消；2J-5A/7A 参考报价；2J-6A Phone SKU Contract；2J-7B-1/2/3B 覆盖率修复与诊断基础：均已有对应代码/测试，不再泛化为“从零实现”任务。
+
+冻结不代表删除风险：新缺陷使用现有能力ID登记复现；外部验证使用needs_verification任务；全品类扩展使用missing/partial任务。京东、PDD真实SKU、授权镜像仍是blocked，不以重复调查接口充当进展。
