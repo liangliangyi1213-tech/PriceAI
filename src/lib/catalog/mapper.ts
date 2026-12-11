@@ -3,7 +3,15 @@ import type { CatalogRow, OfferRow, VariantRow } from "@/lib/supabase/database.t
 import { normalizeOfferProvenanceKind } from "./provenance-contract";
 
 export const mapCatalog = (products: CatalogRow[], variants: VariantRow[], offers: OfferRow[]): Product[] => products.map((product) => ({
-  ...product,
+  // SELECT * may include future persistence columns; keep the legacy DTO explicit.
+  id: product.id,
+  slug: product.slug,
+  brand: product.brand,
+  name: product.name,
+  category: product.category,
+  description: product.description,
+  image: product.image,
+  specs: product.specs,
   variants: variants.filter((variant) => variant.product_id === product.id).map((variant) => ({
     id: variant.id,
     productId: variant.product_id,

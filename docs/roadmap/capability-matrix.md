@@ -98,3 +98,14 @@ K1-B 状态：`completed`（纯 TS 契约、手机只读兼容投影与数据库
 - 定向 RED→GREEN 41 项通过；全量 1041 passed / 1 skipped（118个测试文件通过、1个跳过）。lint/typecheck/diff check 通过。跳过的是须显式启用的本地镜像集成测试，本轮未运行数据库。
 - Codex 环境先前标准 build 遇到既有 Turbopack `globals.css` 子进程在连接前退出（exit 0），报 `Failed to write app endpoint /page`；未改构建配置。用户随后已确认本轮 Windows 本地标准 `npm.cmd run build` 成功；这不等于本轮已验证远程数据、授权或部署。
 - 数据库方案与 SQL 仅文档草案；无新增 migration，无远程操作、回填或 schema 变化。建议 K1-C 独立审批，K2-A 复用本契约进行后续离线策略开发。
+
+## K1-C 最终验收（2026-12-11）
+
+K1-C 本次已授权范围：`completed`（持久化准备、兼容代码、草案及核心隔离验证）；CAT-03 整体仍为 partial，不代表第二品类已上线或生产迁移已执行。
+
+- Docker29.8.0 / 独立PostgreSQL17.11：5份相关核心迁移+演示Seed+1条合成Insight执行通过。草案连续执行两次，8个Product、8个Variant、24条Offer、15条History、1条Insight的旧值、原约束和ACL/RLS保持。未使用生产快照。
+- 数据库执行发现并修复IF中CASE括号语法；中途除零注入后新增列0、恢复后4；同名错误约束拒绝且不覆盖；锁超时/释放后恢复通过；预检/后验报告及异常计数探针通过。临时容器及数据已清理，原有容器未修改。
+- 完整13份Supabase迁移栈（Auth/Storage/图片RPC等）重放仍待完成；生产规模锁评估、实际writer CAS、远程schema/history核对、备份恢复与生产独立审批均未完成。核心验证不能替代这些证据。
+- docs/database/drafts中的SQL仅草案，未放入supabase/migrations。仓库未发现自动数据库部署工作流，package build仅next build；未访问外部托管设置，不从Git push推断生产部署或数据库变化。
+- catalog/mapper.ts显式旧字段防止新列泄漏；attribute-backfill.ts只准备补丁与NULL/旧值条件，重复no-op、冲突整份blocked，没有数据库writer。服装仅离线契约及临时表验证，保持planned；既有Matcher、Score/AI、Provenance、Sync Gate及消费者页面未改动。
+- 全量1054 passed / 1 skipped（本地镜像集成测试须显式启用）；lint/typecheck/diff check通过。此前Codex内外标准build报Turbopack CSS子进程错误；用户于2026-12-11明确确认本轮Windows标准npm.cmd run build成功，本次采用该构建证据，未修改构建配置。
