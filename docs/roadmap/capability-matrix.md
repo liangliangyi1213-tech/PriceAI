@@ -31,7 +31,7 @@
 | ID / 能力范围 | 状态 | 实际入口和已核读行为 / 测试证据 | C/O/R/D/P | 剩余风险与下一步 |
 | MATCH-01 文本不能确权 Variant | completed | `matching/evidence.ts`、`search/products.ts` comparable gate；evidence/product-search/compare 测试 | ✓/✓/—/?/? | 所有新调用方必须使用现有 gate，不另造 UI-only 判断 |
 | MATCH-02 手机完整 SKU—价格证据契约 | completed | `matchPhoneSkuEvidence`要求真实SKU身份、完整属性、同SKU无条件价格；sku-evidence.test.ts覆盖单Variant也拒绝不完整证据 | ✓/✓/?/?/? | 测试证明规则，不证明任何真实平台已提供这种数据 |
-| MATCH-03 多品类匹配策略 | partial | K2-A1 category-policy.ts 已提供纯调度及现有手机兼容桥，43项定向测试；基础属性/SKU契约仍按手机组织，消费者/Sync未接线 | ✓/✓/—/—/— | K2-A2负责非手机离线证据策略；planned仍不能正式执行，不能把手机文本规则套到其他类目 |
+| MATCH-03 多品类匹配策略 | partial | K2-A1 category-policy.ts 已提供纯调度及现有手机兼容桥，43项定向测试；K2-A2另有纯离线通用证据评估及服装反例，正式SKU契约仍仅手机，消费者/Sync未接线 | ✓/✓/—/—/— | K2-A2负责非手机离线证据策略；planned仍不能正式执行，不能把手机文本规则套到其他类目 |
 | TRUST-01 Canonical provenance / Fact Usage | completed | `catalog/provenance.ts`识别demo/recorded/verified/live/unknown；unknown非展示用途fail closed；provenance.test.ts | ✓/✓/—/?/? | catalog/platform_sync价格可作已收录比较，不等于实时核验；legacy Seed兼容仍在，移除须专门证据 |
 | TRUST-02 字段级来源证明与授权台账 | partial | source whitelist与使用policy已有；尚无跨平台/品类的权限、期限、证据责任人统一台账 | ✓/✓/?/?/? | source字符串不是授权文件或独立核验记录；K3-A |
 | IND-01 Provider indicator display-only | completed | `platforms/indicator-policy.ts`仅允许display；PDD两提示、淘宝annual/30d推广量独立；indicator-policy/search-ui测试 | ✓/✓/H/?/? | 不重复做销量隔离；新字段需明确语义再准入 |
@@ -121,3 +121,15 @@ K2-A1 状态：completed（纯 TypeScript 调度入口及手机兼容桥范围�
 - 尚未接线：消费者搜索live selection、Catalog Sync plan/matching、Compare、Score/AI和图片Discovery全部保持原调用。后续接线须独立验收Product候选唯一性、完整证据、来源/价格用途和原金样，不能直接替换基础matcher扩大准入。
 - K2-A2 复用K1-B AttributeSchema/validateAttributeSet/compareAttributeValues与本轮调度状态、分层身份结果及完整SKU—价格原则；其服装离线策略不能写入supported注册。K2-B负责条件/币种/时间/单位价，K2-C负责品类Score/AI适用性，本轮均未实施。
 - 本轮无数据库/Storage/平台调用，无schema、Adapter、原Matcher、公式、Provenance、Indicator、Sync Gate或消费者页面修改。lint/typecheck/diff check通过，.env.local未跟踪，敏感模式扫描无匹配。标准build已执行但遇到既有Turbopack globals.css子进程连接前退出（exit 0），报Failed to write app endpoint /page；未改构建配置；用户于2026-12-11已明确确认本轮Windows标准npm.cmd run build成功，本次采用该构建证据，不等于已部署或实际平台验证。
+
+## K2-A2 最终验收（2026-12-11）
+
+本轮新增 `matching/attribute-evidence.ts` 的纯离线 `evaluateAttributeEvidence()`，MATCH-03 整体仍为 partial。无第二套调度器/运行注册表，未修改 K2-A1 或启用服装。
+
+- 复用 K1-B AttributeSchema/AttributeBag、validateAttributeSet/compareAttributeValues 及现有 MatchStatus/MatchEvidenceSource。检查合同/证据/目标版本、category、Product归属/品牌、Product/Variant scope、必需值、显式冲突、唯一Variant与目标归属。
+- Product身份使用既有明确ID/品牌与合同定义的款号/款式属性，Variant校验颜色/尺码/尺码体系；不解析标题、不猜品牌别名或跨地区尺码，不将单位换算用作身份完整证据。版本未知或不符、未知键/错scope、必需unknown/not_applicable/conflict、title_only/none及untrusted均不充分。
+- 分开输出 attributeEvidence 与 skuBinding：属性相等/充分不代表供应端SKU完整；合成绑定另外检查SKU/商品关联、平台/listing/SKU三元组与无条件价格同一身份，以及有限正金额/货币代码形式。它不处理汇率、时效或真实价格授权。
+- purpose固定offline_contract，confirmedVariantId/unconditionalSkuPrice类型和值恒为null，不输出正式variantId/comparablePrice。synthetic_fixture仅为调用方的合成输入声明，不是来源认证，不替代Provenance/Readiness/授权台账。
+- `attribute-evidence.test.ts`内自有服装fixture与28项正反测试；初次RED14项失败，另一次RED封堵可选单位等价合同，GREEN后全量1125 passed / 1 skipped。既有43项K2-A1/手机金样及原业务回归保持；跳过为显式本地镜像集成测试。
+- 未接入搜索/Compare/Score/AI/Sync；正式调度器仍拒绝planned。K2-B可复用分层状态与稳定原因码，不能直接拿离线sufficient进入价格排序或写入；后续真实接入还需来源、完整证据、品类启用和用途策略独立验收。
+- lint/typecheck/diff check通过；.env.local未跟踪，敏感模式扫描无匹配。标准build已运行但遇到既有Turbopack globals.css子进程连接前退出（exit 0），报Failed to write app endpoint /page；未修改构建配置；用户已于2026-12-11明确确认针对本轮三个文件的Windows标准npm.cmd run build完整成功，本次采用该证据。无数据库/平台调用、迁移或消费者页面变更，真实平台与部署未验证。
