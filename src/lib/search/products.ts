@@ -1,4 +1,5 @@
 import { getLowestOffer } from "@/lib/pricing/offers";
+import { evaluatePriceObservation, observeCatalogOffer, type PriceEligibility } from "@/lib/pricing/observation";
 import { scoreVariant } from "@/lib/scoring/value-score";
 import type { Offer, Product, ProductVariant } from "@/types/catalog";
 
@@ -66,11 +67,26 @@ function getProductMetrics(
   relevance: number,
   livePinduoduoOffers: readonly LivePinduoduoOffer[],
   liveTaobaoOffers: readonly LiveTaobaoProductOffer[],
-): ProductSearchRow {
+  catalogPriceTime?: string,
+): { row: ProductSearchRow; filterLowestPrice: number | null } {
+  // Opt-in phone search only. Evaluate each associated Catalog record once;
+  // the original shared/home path below retains its existing fact policy.
+  const eligibility = new Map<Offer, PriceEligibility>();
+  if (catalogPriceTime !== undefined) {
+    for (const variant of product.variants) for (const offer of variant.offers) {
+      if (variant.productId !== product.id || offer.variantId !== variant.id) continue;
+      eligibility.set(offer, evaluatePriceObservation(observeCatalogOffer(product, offer), {
+        product, selectedVariantId: variant.id, objectKey: "retail_item", now: catalogPriceTime,
+      }));
+    }
+  }
+  const allowed = (offer: Offer, usage: "catalogSort" | "catalogFilter") => catalogPriceTime === undefined
+    ? canUseOfferFact(offer, "price", usage === "catalogSort" ? "sort" : "filter")
+    : eligibility.get(offer)?.uses[usage].allowed === true;
   const variantOffers = product.variants
     .map((variant) => ({
       variant,
-      offer: getLowestOffer(variant.offers.filter((offer) => canUseOfferFact(offer, "price", "sort"))),
+      offer: getLowestOffer(variant.offers.filter((offer) => allowed(offer, "catalogSort"))),
     }))
     .filter((entry): entry is { variant: ProductVariant; offer: Offer } => entry.offer !== undefined);
   const lowestEntry = variantOffers.reduce<{ variant: ProductVariant; offer: Offer } | undefined>(
@@ -93,8 +109,14 @@ function getProductMetrics(
   const displayLowestPrice = liveLowestPrice === null
     ? persistedLowestPrice
     : persistedLowestPrice === null ? liveLowestPrice : Math.min(persistedLowestPrice, liveLowestPrice);
+  // Filter eligibility is independent of display/sort eligibility, even though
+  // today's canonical recorded/demo policies permit the same valid prices.
+  const filterCatalogPrice = catalogPriceTime === undefined ? persistedLowestPrice
+    : getLowestOffer(product.variants.flatMap((v) => v.offers).filter((offer) => allowed(offer, "catalogFilter")))?.price ?? null;
+  const filterLowestPrice = liveLowestPrice === null ? filterCatalogPrice
+    : filterCatalogPrice === null ? liveLowestPrice : Math.min(filterCatalogPrice, liveLowestPrice);
 
-  return {
+  return { filterLowestPrice, row: {
     product,
     lowestOffer,
     valueScore,
@@ -108,7 +130,7 @@ function getProductMetrics(
     displayLowestPrice,
     relevance,
     catalogIndex,
-  };
+  } };
 }
 
 function matchesBrands(product: Product, brands: string[] | undefined): boolean {
@@ -148,11 +170,12 @@ function compareBySort(left: ProductSearchRow, right: ProductSearchRow, sort: Pr
 }
 
 /** Applies PriceAI product-domain search, filtering and stable ordering in memory. */
-export function searchCatalog(
+function searchCatalogRows(
   products: Product[],
   searchQuery: ProductSearchQuery,
   liveOffersByProduct?: ReadonlyMap<string, readonly LivePinduoduoOffer[]>,
   liveTaobaoOffersByProduct?: ReadonlyMap<string, readonly LiveTaobaoProductOffer[]>,
+  catalogPriceTime?: string,
 ): ProductSearchRow[] {
   return products
     .map((product, catalogIndex) => ({ product, catalogIndex, relevance: getRelevance(product, searchQuery.query) }))
@@ -164,10 +187,31 @@ export function searchCatalog(
       relevance,
       liveOffersByProduct?.get(product.id) ?? [],
       liveTaobaoOffersByProduct?.get(product.id) ?? [],
+      catalogPriceTime,
     ))
-    .filter((row) => hasMetricInRange(row.displayLowestPrice, searchQuery.minPrice, searchQuery.maxPrice))
+    .filter(({ filterLowestPrice }) => hasMetricInRange(filterLowestPrice, searchQuery.minPrice, searchQuery.maxPrice))
+    .map(({ row }) => row)
     .filter((row) => searchQuery.minScore === undefined || (row.valueScore !== null && row.valueScore >= searchQuery.minScore))
     .sort((left, right) => compareBySort(left, right, searchQuery.sort) || left.catalogIndex - right.catalogIndex);
+}
+
+/** Existing shared entry remains unchanged for home and other callers. */
+export function searchCatalog(
+  products: Product[], searchQuery: ProductSearchQuery,
+  liveOffersByProduct?: ReadonlyMap<string, readonly LivePinduoduoOffer[]>,
+  liveTaobaoOffersByProduct?: ReadonlyMap<string, readonly LiveTaobaoProductOffer[]>,
+): ProductSearchRow[] {
+  return searchCatalogRows(products, searchQuery, liveOffersByProduct, liveTaobaoOffersByProduct);
+}
+
+/** Formal /search Catalog price selection only; no new live/SKU/Score/AI rights.
+ * now is an evaluation clock, never a fabricated platform observation time. */
+export function searchPhoneCatalog(
+  products: Product[], searchQuery: ProductSearchQuery,
+  liveOffersByProduct?: ReadonlyMap<string, readonly LivePinduoduoOffer[]>,
+  liveTaobaoOffersByProduct?: ReadonlyMap<string, readonly LiveTaobaoProductOffer[]>,
+): ProductSearchRow[] {
+  return searchCatalogRows(products, searchQuery, liveOffersByProduct, liveTaobaoOffersByProduct, new Date().toISOString());
 }
 
 /** Backward-compatible keyword-only helper retained for existing callers. */

@@ -23,7 +23,7 @@ import { getLiveTaobaoOffers } from "@/lib/search/taobao-live-service";
 import type { LiveSourceStatus } from "@/lib/search/live-source-state";
 import { catalogProductBrandLabel } from "@/lib/search/catalog-query-match";
 import { parseProductSearchQuery, type ProductSearchQuery, type ProductSearchSort, type SearchParamRecord } from "@/lib/search/query";
-import { searchCatalog } from "@/lib/search/products";
+import { searchCatalog, searchPhoneCatalog } from "@/lib/search/products";
 import { logLivePageCoverage } from "@/lib/search/live-coverage-diagnostics";
 
 function supportsSort(sort: ProductSearchSort, context: SearchContext): boolean {
@@ -66,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   });
   const scopedProducts = filterCatalogProductsForContext(products, searchContext);
   const effectiveQuery = queryForContext(searchQuery, searchContext);
-  const catalogRows = searchCatalog(scopedProducts, effectiveQuery);
+  const catalogRows = searchPhoneCatalog(scopedProducts, effectiveQuery);
   const imageResultsPromise = resolveCatalogImagesForProducts(catalogRows.map(({ product }) => ({
     productId: product.id,
     variantId: null,
@@ -84,7 +84,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const imagesByProductId = new Map(imageResults.map((result) => [result.productId, result.resolution]));
   const liveOffersByProduct = liveSources[0]?.status === "fulfilled" ? liveSources[0].value : undefined;
   const liveTaobaoOffersByProduct = liveSources[1]?.status === "fulfilled" ? liveSources[1].value : undefined;
-  const rows = searchCatalog(scopedProducts, effectiveQuery, liveOffersByProduct, liveTaobaoOffersByProduct);
+  const rows = searchPhoneCatalog(scopedProducts, effectiveQuery, liveOffersByProduct, liveTaobaoOffersByProduct);
   if (searchQuery.query && searchContext.matcher === "phone") logLivePageCoverage(rows, process.env.NODE_ENV === "test" ? "offline_fixture" : "platform_response");
   const brands = searchContext.facets.brands ? [...new Set(scopedProducts.map(catalogProductBrandLabel))] : [];
   const categoryOptions = searchContext.id === "all" ? availableCatalogCategories(products) : [searchContext];

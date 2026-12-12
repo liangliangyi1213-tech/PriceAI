@@ -36,7 +36,7 @@
 | TRUST-02 字段级来源证明与授权台账 | partial | source whitelist与使用policy已有；尚无跨平台/品类的权限、期限、证据责任人统一台账 | ✓/✓/?/?/? | source字符串不是授权文件或独立核验记录；K3-A |
 | IND-01 Provider indicator display-only | completed | `platforms/indicator-policy.ts`仅允许display；PDD两提示、淘宝annual/30d推广量独立；indicator-policy/search-ui测试 | ✓/✓/H/?/? | 不重复做销量隔离；新字段需明确语义再准入 |
 | PRICE-01 三层价格与条件/新鲜度展示 | completed | `search/products.ts`只选可比Variant实时价；PDD/TB live组件分普通/条件价；service保留缓存fetchedAt；对应测试 | ✓/✓/H/?/? | 完成当前商品级参考范围，不代表全网最低价或真实SKU覆盖 |
-| PRICE-02 通用币种/单位价/套装条件模型 | partial | K2-B pricing/observation.ts纯观测/用途契约及精确CNY单位价，31项定向测试；未接入页面/Adapter/Sync | ✓/✓/—/—/— | 当前仅CNY、count/g/kg；其他币种不换算，单位价不证明同SKU，真实来源仍须原政策 |
+| PRICE-02 通用币种/单位价/套装条件模型 | partial | K2-B pricing/observation.ts观测/用途契约及精确CNY单位价；K4-A仅将catalogSort/catalogFilter接入正式/search手机Catalog价格选择 | ✓/✓/—/—/— | 首页/Compare/Score/AI/Sync及live价格未接新契约；仅CNY、count/g/kg，单位价不证明同SKU；待页面验收/部署 |
 | PDD-01 官方商品级参考链路 | partial | Client search/recommend→relevance→selector→live card；goodsSign不再映射SKU；Client/adapter/live/coverage测试 | ✓/✓/H/?/? | 既往真实调用用户报告存在；当前授权、真实首屏覆盖率未确认；K3-A/B |
 | PDD-02 真实同规格SKU报价 | blocked | 当前解析器不产出完整SKU属性与绑定价格；Phone契约不能补出上游数据 | ✓/✓/H/—/— | BL-02；暂停无依据接口开发，保留参考价 |
 | TB-01 官方商品级参考链路 | partial | material Client→strict Product Match→mapper→按item ID去重→card；client/adapter/live测试 | ✓/✓/H/?/? | 当前权利/额度及真实覆盖率待验证，不能由凭据或账号名推定 |
@@ -164,3 +164,19 @@ SCORE-02 / AI-02 仍为 partial：本轮完成纯 TypeScript 品类适用性与�
 - TDD：首轮 RED 29 项行为失败，GREEN 后追加金额/数量格式及仅剩算法项的 RED 2 项失败并修复。59 项定向、全量 1215 passed / 1 skipped（显式本地镜像集成测试）通过；包含 8 款手机全部 Variant 的原评分金样及原 AI/cache/搜索/Compare/Sync 回归。lint/typecheck/diff check 通过。
 - 本轮实际标准 `npm.cmd run build` 成功：Next.js 16.3.4 Turbopack 编译、TypeScript、页面生成与优化全部完成；最终提交审查未再修改运行代码。59 项定向与全量 1215 passed / 1 skipped、lint/typecheck/diff check 已重新执行通过。未修改构建配置；.env.local 未跟踪，敏感模式扫描无匹配。无数据库/Storage/真实平台操作，无 migration/页面/Adapter/匹配/来源/指标/评分公式改动。
 - 后续仍需独立任务：消费者/Sync 接线前验收显式 Variant 上下文与新旧结果；按新品类授权数据建立实际评分适用维度及 AI 属性策略、校准和质量测试，不能仅改注册表；新的快照进入 AI/cache 时另批输入版本与兼容验收。完整 Supabase 重放、备份/恢复、远程 schema 核对及生产迁移审批仍独立阻塞，不由本轮离线通过解除。
+
+## K4-A 手机搜索 Catalog 价格资格接线最终审查（2026-12-12）
+
+本轮仅接线 PRICE-02 的 Catalog 价格选择切片，不表示整个 K4-A 的规格选择/跨页整合已完成。基线 ca0a95f，未访问生产或平台；离线测试不能证明生产数据覆盖率或已部署。
+
+- `search/products.ts` 新增 `searchPhoneCatalog()` 薄封装，复用同一检索/排序实现，只在明确进入此入口时使用 K2-B。`app/search/page.tsx` 仅替换 Catalog 报价行与最终结果两处调用；初始 Product 身份检索仍用旧入口，首页也继续调用原 `searchCatalog()`。无 JSX、Matcher、品牌 alias、页面设计或平台请求改动。
+- 每个归属正确的 Catalog Offer 在一次搜索调用中只评估一次：`observeCatalogOffer()` → `evaluatePriceObservation()`。`catalogSort` 控制最低 Catalog 报价及排序；独立的 `catalogFilter` 控制价格区间筛选，不用 sort 权限替代 filter。筛选用中间值不新增到公开 ProductSearchRow。返回原 Offer、Variant ID 与 source，不改写数据。
+- 原 DTO 的普通 Catalog 记录只能表达既有隐含 CNY/每件记录语义，复用 K2-B 的显式 legacy 投影；没有新造币种授权、真实供应端 SKU、平台抓取时间或优惠适用性。updatedAt 仍仅保留为 recordedAt，observedAt/validUntil 为 null，评价时钟不是抓取时间。catalog/platform_sync 仅为已收录记录，mock/seed 仍为演示，不升级实时核验。
+- 当前 Offer DTO 无独立条件/币种/TTL 字段，本轮不扩展模型、不把原价差或券额推导为到手价。条件/参考/过期/offline 投影拒绝测试通过测试替身验证真实 K2-B gate 的接线，不能宣称当前 DTO 已能保存这些字段或平台具备完整 SKU 能力。将来需表达新的 Catalog 价格类型时，必须先明确上游契约，不能继续无条件套 legacy 投影。
+- PDD/Taobao product-level 结果保持独立展示，variantId=null/title-only 不能进入价格指标；现有 live comparable gate 未改、未接新价格契约，也未新增真实 SKU 来源。保留既有选中 Variant 边界，不因接线扩大 live 权限。
+- 接线前后金样：6 种来源（mock/seed/catalog/platform_sync/verified_platform/unknown）×18 组查询/品牌/价格/分数筛选及全部6种排序，共108组完整行对比全部一致；包含数量、顺序、原 Offer/Variant、最低价、Score、rating/sales、来源与缺失状态。旧首页入口单独验证不受新资格拒绝影响。测试均为自有离线数据。
+- 明确的安全纠正：三位小数等不满足 K2-B 金额契约、Product/Variant/Offer 错绑、非支持品类价格不再参与新入口的最低价/筛选/排序；可选下一条合格记录，无合格记录时价格 null。无价格筛选时保留 Product，不回退未知或参考报价；有价格筛选时排除无资格记录。这些为异常 DTO 反例，未核实生产存在此类数据，不声称真实生产价格发生改变。
+- 不改 Score 选择/数学公式、AI facts/hash、Compare、Sync、Provenance、Evidence、Readiness、图片或任何数据库路径。卡片的其他现有展示/购买参考仍按原 presentation/Compare policy；本轮不是所有报价派生语义的全链路接线，后续需独立审查，不能把这两项用途通过外推为 Compare/Score/AI 通过。
+- TDD：新接线测试 RED 9 项失败、实际搜索页 RED 1 项失败后实现；新增价格接线24项，加原搜索/页面共73项通过。全量1240 passed / 1 skipped（显式本地镜像集成测试），lint/typecheck/标准Turbopack build/diff check通过；无凭据模式匹配，.env.local未跟踪。页面测试mock Repository及平台，不调用真实API。未进行真实浏览器截图或远程验证。
+- 最终审查重新运行全量1240 passed / 1 skipped、lint、typecheck、标准Turbopack build和diff check，均通过；范围仅本轮5个文件。1280px/390px正式搜索浏览器验收未验证：本机未发现3000–3002监听服务，正式/search默认会按配置读取Supabase并可能调用平台，现有纯fixture预览仅覆盖报价卡，不是安全的正式搜索预览。为遵守禁止生产访问/API请求边界，未启动该路径，不以静态测试替代视觉验收。
+- 尚未接线：Compare、Score/AI、Catalog Sync、详情/榜单/首页、live价格及单位价格展示；需按独立范围验收，不能自动开启planned品类。后续K4-B复用searchPhoneCatalog、独立catalogSort/catalogFilter判定及selectedVariantId与原Offer归属，不从参考价推断规格或扩大事实用途；正式价格与用户规格选择的一致性仍需独立接线验收。

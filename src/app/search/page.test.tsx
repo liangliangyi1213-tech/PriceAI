@@ -216,4 +216,17 @@ describe("search page live Pinduoduo integration", () => {
     expect(html).toContain("商品级参考价不代表同规格报价");
   });
 
+  it("uses the K2-B Catalog price boundary on the real search page without hiding the Product", async () => {
+    const product = structuredClone(phones[0]);
+    product.variants.forEach((v) => v.offers.forEach((o) => { o.price = 1.001; }));
+    mocks.getProducts.mockResolvedValue([product]);
+    const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ category: "phones" }) }));
+    expect(html).toContain(product.name);
+    expect(html).toContain("暂无有效报价");
+    expect(mocks.getLivePinduoduoOffers).not.toHaveBeenCalled();
+    expect(mocks.getLiveTaobaoOffers).not.toHaveBeenCalled();
+    const filtered = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ category: "phones", maxPrice: "100" }) }));
+    expect(filtered).toContain("没有找到符合条件的商品");
+  });
+
 });
