@@ -50,9 +50,9 @@
 
 | ID / 能力范围 | 状态 | 实际入口和已核读行为 / 测试证据 | C/O/R/D/P | 剩余风险与下一步 |
 | SCORE-01 手机公式/readiness | completed | `scoring/value-score.ts`保持既有公式；readiness拒绝不可信/缺失事实；after-sales=90标为算法基准；readiness/value-score测试 | ✓/✓/—/?/? | 当前演示Score可用，不是平台真实评分；价格基准和performance不能直接跨类目 |
-| SCORE-02 全品类评分适用策略 | missing | 无品类Score dispatcher或独立校准版本 | ✓/—/—/—/— | K2-C；不适用时null，不默认手机评分 |
+| SCORE-02 全品类评分适用策略 | partial | K2-C scoring/category-policy.ts纯适用性入口，复用phone_v1公式、K2-B及readiness；手机金样回归 | ✓/✓/—/—/— | 仅手机；未接入正式路径，其他品类无评分策略，不默认手机模型 |
 | AI-01 已准入Offer事实/缓存 | completed | `ai/product-insight.ts`逐字段构建facts，`facts-hash.ts`含provenance/readiness；cache upsert bounded网络重试；facts/cache测试 | ✓/✓/H/?/? | 完成事实来源边界；没有本轮真实模型/当前远程缓存验证 |
-| AI-02 通用属性与购买建议质量 | partial | ProductFacts.variant仍固定手机属性，specs为Catalog输入；只有旧品类解释 | ✓/✓/?/?/? | K2-C/K4-A：属性需来源/用途资格，不让AI推断同品、功效或市场事实 |
+| AI-02 通用属性与购买建议质量 | partial | K2-C ai/attribute-facts.ts离线语义快照复用属性/来源/价格准入；旧ProductFacts与缓存字节兼容 | ✓/✓/?/?/? | 新快照未接入生成/缓存/页面；仍只支持手机描述性属性，不推断合身/功效/健康或供应端SKU |
 | HIST-01 价格历史来源表达 | completed | history mapper保留source，presentation区分demo/同步/unknown；history相关测试 | ✓/✓/H/?/? | 图表有实现不代表存在真实历史序列；不同价格条件序列未来应隔离 |
 | SYNC-01 Trust Gate / writer | completed | plan检查平台、来源、SKU/结构化Variant和链接；writer区分mock/platform_sync与null；catalog-sync测试 | ✓/✓/H/?/? | gate是已有防线；不是所有未来来源的完整SKU授权证明 |
 | SYNC-02 真实平台正式Offer供给 | blocked | PDD product_only/preview边界，淘宝product_only，JD unavailable；runner拒绝不具备写入能力的来源 | ✓/✓/?/—/— | 不启动正式同步任务；dry-run仍可能写run审计，不等于零DB操作 |
@@ -147,3 +147,20 @@ K2-A1 状态：completed（纯 TypeScript 调度入口及手机兼容桥范围�
 - RED→GREEN：初始27项失败；另补计价数量与非法时钟反例2项失败后修复。另补记录更新时间不等于抓取时间的RED反例后修复；31项定向通过，全量1156 passed / 1 skipped，既有手机/K2-A1/A2/业务回归不变；跳过为显式本地镜像集成测试。
 - 未接入搜索/详情/Compare/Score/AI/Sync/Adapter，未改来源/指标/匹配/评分政策、schema或页面。K2-C可复用各用途结果、demonstration/freshness/skuAdmission及原因码，仍须品类适用性和逐字段readiness，不能自动把价格资格转为评分或AI结论。
 - 最终验收（2026-12-12）：31项定向、全量1156 passed / 1 skipped，lint/typecheck/diff check通过，.env.local未跟踪，敏感模式扫描无匹配。Codex先前标准build遇到既有Turbopack globals.css子进程连接前退出（exit 0）/Failed to write app endpoint /page；未改构建配置。用户已明确确认针对本轮四个文件的Windows标准npm.cmd run build完整成功，本次采用该人工构建证据。无生产、平台API或Storage操作；真实平台与部署未验证。
+
+## K2-C 最终验收（2026-12-12）
+
+SCORE-02 / AI-02 仍为 partial：本轮完成纯 TypeScript 品类适用性与离线属性事实入口，没有接入正式消费者、Ranking、生成、缓存或同步写入链路。
+
+离线契约实现与测试通过，不代表正式业务路径已完成接线验收。K2-A1/A2/B/C 在已声明范围内满足 2K-2 离线基础契约阶段收口条件；不表示全品类决策、真实平台或消费者集成已交付。
+
+- `scoring/category-policy.ts` 的 `scoreCategoryVariant()` 读取 K1-A 唯一注册表，仅明确支持且具备实际 phone_v1 策略的手机可以委托原 `scoreVariant()`。planned 返回 not_applicable，unknown/all 返回 unsupported；身份异常或事实不足返回 null 总分和稳定原因。缺评分策略不会回退手机。
+- 原手机数学公式、权重、算法基准和生产调用方不改；新入口先复用 K2-B 按 Offer 检查 score 用途，然后委托原引擎与 readiness。未传观测时只投影旧 Catalog 记录；显式观测被拒绝时不会再补默认价格。来源以实际 Catalog Offer 重新判定，不接受价格观测自行替换 source；条件/参考/过期/错绑价格不能绕过。
+- `ai/attribute-facts.ts` 的 `buildCategoryAttributeFacts()` 仍仅支持手机 catalog_facts 策略。复用 K1-B 手机投影、权威属性定义及 validateAttributeSet/compareAttributeValues，验证版本、Product/Variant 归属、scope、必需属性、精确一致与冲突。不解析标题、不输出供应端 confirmedVariantId 或同规格报价资格。K2-A2 的 synthetic_fixture 与 untrusted 证据拒绝；没有将该离线评估器误用为真实证据认证。
+- 属性只从已校验的规范 Catalog 投影取值，不传任意 specs、额外字段或 provider indicators。Offer 字段逐项复用 Canonical Provenance/AI readiness；price 再检查 K2-B aiPriceFact。catalog/platform_sync/unknown/live_platform 不因有数字准入。字段不合格保留 null，属性不合格为空列表；仅剩算法元数据时 facts=null、状态事实不足。允许保留有独立资格的部分事实，但不授权正式推荐。
+- mock/seed 的快照与 Score result 继续保留 demonstration；verified 字段仍需各自有效。performance 仅有限的 0–100 Catalog 算法输入；afterSales=90 只在 algorithmInputs/algorithmBasis 中以 priceai_uniform_algorithm_baseline、isPlatformFact=false 标明，不替代缺失 warranty/shipping。
+- 新快照显式包含 contractVersion/categoryId/属性版本/证据版本/身份/逐字段 readiness/provenance；语义变化影响哈希。等值金额及数量的小数格式与对象键顺序不影响新语义快照，显示说明/spec 标签不参与；旧 Product.name 仍是手机型号身份，不能当纯展示标签任意忽略。
+- `ai/facts-hash.ts` 仅提取并导出原 stable serializer 的 hashSemanticFacts；hashProductFacts 的输入类型和序列化字节不变。新属性快照未加入现有 ProductFacts，不无故失效手机旧 cache，也没有修改 prompt、AI fallback 或缓存 schema。
+- TDD：首轮 RED 29 项行为失败，GREEN 后追加金额/数量格式及仅剩算法项的 RED 2 项失败并修复。59 项定向、全量 1215 passed / 1 skipped（显式本地镜像集成测试）通过；包含 8 款手机全部 Variant 的原评分金样及原 AI/cache/搜索/Compare/Sync 回归。lint/typecheck/diff check 通过。
+- 本轮实际标准 `npm.cmd run build` 成功：Next.js 16.3.4 Turbopack 编译、TypeScript、页面生成与优化全部完成；最终提交审查未再修改运行代码。59 项定向与全量 1215 passed / 1 skipped、lint/typecheck/diff check 已重新执行通过。未修改构建配置；.env.local 未跟踪，敏感模式扫描无匹配。无数据库/Storage/真实平台操作，无 migration/页面/Adapter/匹配/来源/指标/评分公式改动。
+- 后续仍需独立任务：消费者/Sync 接线前验收显式 Variant 上下文与新旧结果；按新品类授权数据建立实际评分适用维度及 AI 属性策略、校准和质量测试，不能仅改注册表；新的快照进入 AI/cache 时另批输入版本与兼容验收。完整 Supabase 重放、备份/恢复、远程 schema 核对及生产迁移审批仍独立阻塞，不由本轮离线通过解除。

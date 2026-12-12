@@ -19,5 +19,10 @@ function stableSerialize(value: unknown): string {
 }
 
 export function hashProductFacts(facts: ProductFacts): string {
+  return hashSemanticFacts(facts);
+}
+
+/** Shared deterministic serializer; existing ProductFacts input and bytes are unchanged. */
+export function hashSemanticFacts(facts: unknown): string {
   return createHash("sha256").update(stableSerialize(facts)).digest("hex");
 }
