@@ -36,7 +36,7 @@
 | TRUST-02 字段级来源证明与授权台账 | partial | source whitelist与使用policy已有；尚无跨平台/品类的权限、期限、证据责任人统一台账 | ✓/✓/?/?/? | source字符串不是授权文件或独立核验记录；K3-A |
 | IND-01 Provider indicator display-only | completed | `platforms/indicator-policy.ts`仅允许display；PDD两提示、淘宝annual/30d推广量独立；indicator-policy/search-ui测试 | ✓/✓/H/?/? | 不重复做销量隔离；新字段需明确语义再准入 |
 | PRICE-01 三层价格与条件/新鲜度展示 | completed | `search/products.ts`只选可比Variant实时价；PDD/TB live组件分普通/条件价；service保留缓存fetchedAt；对应测试 | ✓/✓/H/?/? | 完成当前商品级参考范围，不代表全网最低价或真实SKU覆盖 |
-| PRICE-02 通用币种/单位价/套装条件模型 | missing | 当前Offer只有数值price/originalPrice；PDD/TB各自携带条件字段；无统一单位换算契约 | ✓/—/—/—/— | K2-B；不得靠减券或单位价证明同SKU |
+| PRICE-02 通用币种/单位价/套装条件模型 | partial | K2-B pricing/observation.ts纯观测/用途契约及精确CNY单位价，31项定向测试；未接入页面/Adapter/Sync | ✓/✓/—/—/— | 当前仅CNY、count/g/kg；其他币种不换算，单位价不证明同SKU，真实来源仍须原政策 |
 | PDD-01 官方商品级参考链路 | partial | Client search/recommend→relevance→selector→live card；goodsSign不再映射SKU；Client/adapter/live/coverage测试 | ✓/✓/H/?/? | 既往真实调用用户报告存在；当前授权、真实首屏覆盖率未确认；K3-A/B |
 | PDD-02 真实同规格SKU报价 | blocked | 当前解析器不产出完整SKU属性与绑定价格；Phone契约不能补出上游数据 | ✓/✓/H/—/— | BL-02；暂停无依据接口开发，保留参考价 |
 | TB-01 官方商品级参考链路 | partial | material Client→strict Product Match→mapper→按item ID去重→card；client/adapter/live测试 | ✓/✓/H/?/? | 当前权利/额度及真实覆盖率待验证，不能由凭据或账号名推定 |
@@ -133,3 +133,17 @@ K2-A1 状态：completed（纯 TypeScript 调度入口及手机兼容桥范围�
 - `attribute-evidence.test.ts`内自有服装fixture与28项正反测试；初次RED14项失败，另一次RED封堵可选单位等价合同，GREEN后全量1125 passed / 1 skipped。既有43项K2-A1/手机金样及原业务回归保持；跳过为显式本地镜像集成测试。
 - 未接入搜索/Compare/Score/AI/Sync；正式调度器仍拒绝planned。K2-B可复用分层状态与稳定原因码，不能直接拿离线sufficient进入价格排序或写入；后续真实接入还需来源、完整证据、品类启用和用途策略独立验收。
 - lint/typecheck/diff check通过；.env.local未跟踪，敏感模式扫描无匹配。标准build已运行但遇到既有Turbopack globals.css子进程连接前退出（exit 0），报Failed to write app endpoint /page；未修改构建配置；用户已于2026-12-11明确确认针对本轮三个文件的Windows标准npm.cmd run build完整成功，本次采用该证据。无数据库/平台调用、迁移或消费者页面变更，真实平台与部署未验证。
+
+## K2-B 实施记录（实现2026-12-11，最终验收2026-12-12）
+
+新增纯TS `pricing/observation.ts`：PriceObservation保留Product/Variant与可选SKU证据、来源载体、价格类型/条件、计价对象/数量、抓取时间/有效期。没有平台解析器、自动抓取或数据库writer，PRICE-02整体仍partial。
+
+- 金额为正十进制字符串，当前只支持CNY、最多12位整数/2位小数；不接受缺失、0、指数或额外精度，不做舍入/减券/汇率换算。K1-B原decimal函数仅导出重命名为parseExactPositiveDecimal，原算法/调用行为不变，避免复制精确解析规则。
+- 独立返回referenceDisplay、catalogSort、catalogFilter、sameVariantComparison、compare、score、aiPriceFact各自allowed/reason；复用canonical canUseOfferFact/canUseOfferForScore与现有Score readiness。AI仅评估price事实，不授予其他AI事实或整体评分。
+- observeCatalogOffer显式兼容旧Catalog隐含CNY/每件记录，source和原Offer不升级、不改写；demo保留demonstration。Catalog记录的内部比较不等于真实供应端SKU证明，skuAdmission与用途分开。只有明确选中同一Variant才能通过同规格/Compare入口。
+- 可选手机SKU证据复用K2-A1一次评估，错绑/条件价格拒绝。即使live的SKU契约通过，也不新增原Provenance没有准入的正式用途；PDD/TB reference与offline_fixture不进正式比价/排序/Compare/Score/AI。K2-A2的offline输出不是本契约的资格凭证。
+- now由调用方显式传入；freshness与用途分离。缓存原抓取时间不重写，缺时间/TTL为unknown，非法时间为invalid；显式expired拒绝正式用途。Catalog updatedAt只保留到独立recordedAt，不冒充observedAt；旧Catalog记录无TTL仍按原recorded政策使用，realtime始终false。live仅有合法成功观测及未过期有效期时标fresh/realtime采样，不等于已核验事实。
+- 单位价复用精确解析及BigInt有理数，返回约分的numerator/denominator、currency、明确per分母和objectKey，qualification固定arithmetic_only。支持元/件、元/kg、元/100g；count不接受半件，质量与件数不互换；不同包装/单位价相近不建立同SKU关系。条件价不计算为无条件单位价。
+- RED→GREEN：初始27项失败；另补计价数量与非法时钟反例2项失败后修复。另补记录更新时间不等于抓取时间的RED反例后修复；31项定向通过，全量1156 passed / 1 skipped，既有手机/K2-A1/A2/业务回归不变；跳过为显式本地镜像集成测试。
+- 未接入搜索/详情/Compare/Score/AI/Sync/Adapter，未改来源/指标/匹配/评分政策、schema或页面。K2-C可复用各用途结果、demonstration/freshness/skuAdmission及原因码，仍须品类适用性和逐字段readiness，不能自动把价格资格转为评分或AI结论。
+- 最终验收（2026-12-12）：31项定向、全量1156 passed / 1 skipped，lint/typecheck/diff check通过，.env.local未跟踪，敏感模式扫描无匹配。Codex先前标准build遇到既有Turbopack globals.css子进程连接前退出（exit 0）/Failed to write app endpoint /page；未改构建配置。用户已明确确认针对本轮四个文件的Windows标准npm.cmd run build完整成功，本次采用该人工构建证据。无生产、平台API或Storage操作；真实平台与部署未验证。

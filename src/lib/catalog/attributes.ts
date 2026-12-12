@@ -6,7 +6,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 /** Max 18 integer and 9 fractional digits; never round input or accept exponents. */
-function decimal(value: unknown): { coefficient: bigint; scale: bigint } | null {
+export function parseExactPositiveDecimal(value: unknown): { coefficient: bigint; scale: bigint } | null {
   if (typeof value !== "string" || !/^(0|[1-9]\d{0,17})(\.\d{1,9})?$/.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
   const coefficient = BigInt(whole + fraction);
@@ -22,7 +22,7 @@ function validKnownValue(definition: AttributeDefinition, value: unknown): value
     case "number": return typeof value.value === "number" && Number.isFinite(value.value)
       && (definition.min === undefined || value.value >= definition.min)
       && (definition.max === undefined || value.value <= definition.max);
-    case "quantity": return decimal(value.amount) !== null && definition.units.includes(value.unit as QuantityUnit);
+    case "quantity": return parseExactPositiveDecimal(value.amount) !== null && definition.units.includes(value.unit as QuantityUnit);
   }
 }
 
@@ -75,8 +75,8 @@ export function compareAttributeValues(definition: AttributeDefinition, left: un
       leftMultiplier = l.multiplier;
       rightMultiplier = r.multiplier;
     } else if (left.unit !== right.unit) return "different";
-    const l = decimal(left.amount)!;
-    const r = decimal(right.amount)!;
+    const l = parseExactPositiveDecimal(left.amount)!;
+    const r = parseExactPositiveDecimal(right.amount)!;
     return l.coefficient * BigInt(leftMultiplier) * r.scale === r.coefficient * BigInt(rightMultiplier) * l.scale ? "equal" : "different";
   }
   if (left.kind === "quantity" || right.kind === "quantity") return "not_comparable";
