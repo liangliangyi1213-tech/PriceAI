@@ -32,14 +32,14 @@ describe("buildCompareProducts", () => {
       comparedSpecification: "256GB · 黑色 · 国行 · 全新",
       lowestPriceSourceLabel: "演示数据，非实时平台价格",
       scoreSourceLabel: "评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。售后项使用 PriceAI 统一算法基准，不代表平台售后承诺。",
-      offerCount: 6,
+      offerCount: 3,
     });
   });
 
   it("keeps the displayed comparison specification aligned with the variant that supplies price and score", () => {
     const product = structuredClone(phones[0]);
     product.variants[1].offers[0].price = 100;
-    const [row] = buildCompareProducts([product], [product.slug]);
+    const [row] = buildCompareProducts([product], [product.slug], { [product.slug]: product.variants[1].id });
 
     expect(row.lowestPrice).toBe(100);
     expect(row.storage).toBe(product.variants[1].storage);

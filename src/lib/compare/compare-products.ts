@@ -1,21 +1,14 @@
-import { hasValidOfferPrice, getLowestOffer } from "@/lib/pricing/offers";
+import { getLowestOffer } from "@/lib/pricing/offers";
+import { observeCatalogOffer, evaluatePriceObservation } from "@/lib/pricing/observation";
 import { scoreVariant } from "@/lib/scoring/value-score";
-import type { Offer, Product, ProductVariant } from "@/types/catalog";
+import type { Product, ProductVariant } from "@/types/catalog";
+import { resolveCategoryCapability } from "@/lib/search/category-context";
 import { catalogOfferSourceLabel, catalogScoreSourceDisclosure } from "@/lib/pricing/offer-provenance";
-import { canUseOfferFact, canUseOfferForCompare } from "@/lib/catalog/provenance";
+import { canUseOfferFact } from "@/lib/catalog/provenance";
 
 import { parseCompareQuery } from "./query";
 import type { CompareMetric, CompareMetricDirection, CompareProductViewModel } from "./types";
 
-function getLowestOfferEntry(product: Product): { variant: ProductVariant; offer: Offer } | undefined {
-  return product.variants
-    .map((variant) => ({ variant, offer: getLowestOffer(variant.offers.filter(canUseOfferForCompare)) }))
-    .filter((entry): entry is { variant: ProductVariant; offer: Offer } => entry.offer !== undefined)
-    .reduce<{ variant: ProductVariant; offer: Offer } | undefined>(
-      (lowest, entry) => !lowest || entry.offer.price < lowest.offer.price ? entry : lowest,
-      undefined,
-    );
-}
 
 function findSpecification(product: Product, matcher: RegExp): string | null {
   return Object.entries(product.specs).find(([label]) => matcher.test(label))?.[1] ?? null;
@@ -29,43 +22,48 @@ function comparisonSpecification(variant: ProductVariant | undefined): string | 
   return values.length ? values.join(" · ") : null;
 }
 
-function toCompareView(product: Product): CompareProductViewModel {
-  const lowestEntry = getLowestOfferEntry(product);
-  const lowestOffer = lowestEntry?.offer;
-  const validOfferCount = product.variants
-    .flatMap((variant) => variant.offers)
-    .filter((offer) => hasValidOfferPrice(offer) && canUseOfferForCompare(offer)).length;
+function toCompareView(product: Product, selection: Readonly<Record<string, string>>, now: string): CompareProductViewModel {
+  const explicit = Object.hasOwn(selection, product.slug);
+  const id = explicit ? selection[product.slug] : product.variants.map((v) => v.id).sort()[0];
+  const candidates = product.variants.filter((v) => v.id === id && v.productId === product.id);
+  const variant = candidates.length === 1 ? candidates[0] : undefined;
+  const offers = variant?.offers.filter((offer) => offer.variantId === variant.id && evaluatePriceObservation(observeCatalogOffer(product, offer), {
+    product, selectedVariantId: variant.id, objectKey: "retail_item", now,
+  }).uses.compare.allowed) ?? [];
+  const lowestOffer = getLowestOffer(offers);
 
   return {
     id: product.id,
     slug: product.slug,
     brand: product.brand,
     name: product.name,
-    valueScore: lowestEntry ? scoreVariant(lowestEntry.variant).total : null,
+    selectedVariantId: variant?.id ?? null,
+    selectionSource: !variant ? "invalid" : explicit ? "explicit" : "automatic",
+    valueScore: variant && lowestOffer ? scoreVariant(variant).total : null,
     lowestPrice: lowestOffer?.price ?? null,
     lowestPricePlatform: lowestOffer?.platform ?? null,
     lowestPriceSourceLabel: lowestOffer ? catalogOfferSourceLabel(lowestOffer) : null,
-    scoreSourceLabel: catalogScoreSourceDisclosure(lowestEntry?.variant.offers ?? []),
-    comparedSpecification: comparisonSpecification(lowestEntry?.variant),
+    scoreSourceLabel: catalogScoreSourceDisclosure(variant?.offers ?? []),
+    comparedSpecification: comparisonSpecification(variant),
     chip: findSpecification(product, /芯片|CPU/i),
-    storage: lowestEntry?.variant.storage ?? null,
+    storage: variant?.storage ?? null,
     screen: findSpecification(product, /屏幕/i),
     battery: findSpecification(product, /电池/i),
     camera: findSpecification(product, /摄|影像/i),
     rating: lowestOffer && canUseOfferFact(lowestOffer, "rating", "compare") ? lowestOffer.rating : null,
     sales: lowestOffer && canUseOfferFact(lowestOffer, "sales", "compare") ? lowestOffer.sales : null,
-    offerCount: validOfferCount,
+    offerCount: offers.length,
   };
 }
 
 /** Resolves valid catalog products in URL order and projects deterministic comparison data. */
-export function buildCompareProducts(products: Product[], requestedSlugs: string[]): CompareProductViewModel[] {
+export function buildCompareProducts(products: Product[], requestedSlugs: string[], selection: Readonly<Record<string, string>> = {}): CompareProductViewModel[] {
   const catalogBySlug = new Map(products.map((product) => [product.slug, product]));
 
   return parseCompareQuery(requestedSlugs)
     .map((slug) => catalogBySlug.get(slug))
-    .filter((product): product is Product => product !== undefined)
-    .map(toCompareView);
+    .filter((product): product is Product => product !== undefined && product.category === "phone" && resolveCategoryCapability("phones").status === "supported")
+    .map((product) => toCompareView(product, selection, new Date().toISOString()));
 }
 
 /** Returns the best present value only; nulls never compete as zero. */

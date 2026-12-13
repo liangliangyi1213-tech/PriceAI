@@ -4,6 +4,8 @@ export type CompareMetric = "valueScore" | "lowestPrice" | "rating" | "sales";
 export type CompareMetricDirection = "highest" | "lowest";
 
 export type CompareProductViewModel = {
+  selectedVariantId?: string | null;
+  selectionSource?: "automatic" | "explicit" | "invalid";
   id: string;
   slug: string;
   brand: string;

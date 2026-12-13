@@ -19,7 +19,7 @@
 | ID / 能力范围 | 状态 | 实际入口和已核读行为 / 测试证据 | C/O/R/D/P | 剩余风险与下一步 |
 | --- | --- | --- | --- | --- |
 | WEB-01 手机消费者页面 | completed | `src/app/{page,search/page,products/[slug]/page,compare/page,rankings/phones/page}.tsx`；对应 page.test.tsx、search-ui.test.tsx 验证来源/空状态；历史桌面/390px 验收 | ✓/✓/H/?/? | 完成的是现有手机范围，新增类目不自动继承 UI 适用性 |
-| WEB-02 显式规格选择与跨页一致性 | partial | 详情固定取 `variants[0]`，榜单也按首 Variant；`compare-products.ts`取最低合格 Offer 所属 Variant | ✓/✓/—/?/? | 当前会显示规格，但没有统一用户选择状态；K4-A，不重新设计已验收卡片 |
+| WEB-02 显式规格选择与跨页一致性 | partial | K4-B Compare通过URL显式选择Variant、默认目录首规格，K2-B compare资格仅选该Variant报价；详情/榜单仍取首Variant | ✓/✓/—/?/? | Compare已接线待验收；跨搜索/详情的规格状态仍未统一，浏览器操作待验证 |
 | WEB-03 全品类导航/筛选/对比/榜单 | partial | `search/category-context.ts`识别多个类目但只有 phone matcher；`ranking/categories.ts`其他类目 coming_soon；Compare 仍有芯片/电池列 | ✓/✓/—/?/? | 类目识别不是商品支持；K1-A、K4-A |
 | CAT-01 手机 Catalog 持久读模型 | completed | `catalog/repository.ts`并行读三表、`mapper.ts`保持 nullable/source；生产失败抛错，开发才显式 Mock fallback；repository/mapper.test.ts | ✓/✓/H/?/? | 不重新开发生产 fail-closed；当前数据真实性仍由每条来源决定 |
 | CAT-02 大目录查询能力 | partial | getProducts 全量读三表并在内存关联；getProductBySlug 也加载全目录 | ✓/✓/—/?/? | 不是查询分页/搜索索引服务；K4-B 基于测量优化，不能宣称已具备大规模性能 |
@@ -180,3 +180,15 @@ SCORE-02 / AI-02 仍为 partial：本轮完成纯 TypeScript 品类适用性与�
 - TDD：新接线测试 RED 9 项失败、实际搜索页 RED 1 项失败后实现；新增价格接线24项，加原搜索/页面共73项通过。全量1240 passed / 1 skipped（显式本地镜像集成测试），lint/typecheck/标准Turbopack build/diff check通过；无凭据模式匹配，.env.local未跟踪。页面测试mock Repository及平台，不调用真实API。未进行真实浏览器截图或远程验证。
 - 最终审查重新运行全量1240 passed / 1 skipped、lint、typecheck、标准Turbopack build和diff check，均通过；范围仅本轮5个文件。1280px/390px正式搜索浏览器验收未验证：本机未发现3000–3002监听服务，正式/search默认会按配置读取Supabase并可能调用平台，现有纯fixture预览仅覆盖报价卡，不是安全的正式搜索预览。为遵守禁止生产访问/API请求边界，未启动该路径，不以静态测试替代视觉验收。
 - 尚未接线：Compare、Score/AI、Catalog Sync、详情/榜单/首页、live价格及单位价格展示；需按独立范围验收，不能自动开启planned品类。后续K4-B复用searchPhoneCatalog、独立catalogSort/catalogFilter判定及selectedVariantId与原Offer归属，不从参考价推断规格或扩大事实用途；正式价格与用户规格选择的一致性仍需独立接线验收。
+
+## K4-B Compare规格上下文与价格接线最终审查（2026-12-13）
+
+- Compare URL 使用 `variant.<productSlug>=<Variant ID>` 保存显式规格，普通GET表单更新；刷新/分享/返回使用URL状态，无并行localStorage状态。缺省按Variant ID稳定排序选首项，不追价；重复参数、空值、过期/跨Product ID保持invalid，不自动回退。选项与其他商品的显式参数保留在更新表单及移除链接中；重新从搜索加入使用默认规则，页面明确提示。
+- `buildCompareProducts` 仅在supported手机品类处理当前选定Variant，复用observeCatalogOffer/evaluatePriceObservation的uses.compare。只统计该规格合格报价，不借其他Variant；归属错绑、非法精度、unknown/live来源拒绝。无价为null并显示中性提示；recorded/demo保持原标签。现有DTO仍仅支持legacy普通Catalog记录，条件/参考投影拒绝为离线测试替身，不宣称新增上游条件字段。
+- 不接收live listing，不修改Matcher、Evidence、Provenance、Indicator、Score公式、AI facts或Sync。Score仍对当前选定原Variant调用既有引擎，不将价格筛选结果改写为评分输入。规格切换引起对应Variant分数变化属于显式上下文变化。
+- 兼容差异明确：原来跨Variant取最低价，改为稳定默认或用户选择；报价数量从全Product改为当前Variant。既有6条报价金样变为当前规格3条；原低价自动切换用例改为显式选择。添加/移除/4件限制的既有测试保持，页面增加移除及返回搜索入口，未重构其他页面。
+- 首轮规格测试RED4项；另补数据库行顺序反例RED后修正。新增14项上下文测试及2项页面静态表单测试；全量1256 passed / 1 skipped，typecheck/lint/diff检查通过。页面测试mock Repository，不访问生产。覆盖来源、条件投影、错绑、无价、URL恢复、无效/重复参数；静态测试不等于真实浏览器交互。
+- 浏览器1280px/390px、原生返回/选择器点击与布局未验证：没有经确认的隔离Compare预览，正式页面可能读取生产配置，本轮不启动该路径。表格继续使用已有局部横向滚动，不宣称移动端视觉验收通过。
+- Codex标准Build曾遇到既有Turbopack globals.css子进程连接前exit 0、Failed to write app endpoint /page；沙箱外同命令也失败，未改构建配置。用户于本轮明确确认针对当前K4-B八个文件的Windows标准npm.cmd run build完整成功，本次采用该人工构建证据，最终审查未修改运行代码。全量1256 passed / 1 skipped、lint/typecheck/diff检查再次通过。
+- 最终浏览器能力核查：Computer Use已初始化并枚举应用，未返回可用浏览器窗口；已有Vitest fixture替换Repository，可复用静态页面验证，但没有隔离的Compare浏览器预览入口。未为验收新增大型预览系统，也未启动可能访问生产配置的正式页面。桌面/移动端、选择器点击及真实历史导航保持未验证，不以静态测试或工具初始化宣称浏览器PASS。
+- 生产/部署/真实平台均未验证；未执行migration、数据库/Storage或平台操作。后续跨搜索/详情的规格上下文和Score/AI/Sync新契约接线仍独立待办；K4-C须复用当前URL选择、Product/Variant/Offer归属与uses.compare资格，先补隔离浏览器验证，不自行启动下一阶段。

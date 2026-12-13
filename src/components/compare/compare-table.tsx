@@ -25,7 +25,7 @@ const rows: CompareRow[] = [
   { label: "摄像头 / 影像", value: (product) => product.camera },
   { label: "平台评分", value: (product) => product.rating, bestMetric: "rating", bestDirection: "highest" },
   { label: "销量", value: (product) => product.sales, bestMetric: "sales", bestDirection: "highest" },
-  { label: "可用报价数量", value: (product) => product.offerCount },
+  { label: "可用报价数量", value: (product) => product.offerCount || "暂无合格报价" },
 ];
 
 function display(value: string | number | null): string | number {
