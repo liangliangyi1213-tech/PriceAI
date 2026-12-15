@@ -63,6 +63,8 @@ export type PlatformSearchResult = {
   externalProductId: string;
   /** Actual provider SKU identity, never a listing query token such as PDD goods_sign. */
   externalVariantId?: string;
+  /** Optional supplier evidence; absence never authorizes a real SKU write. */
+  skuEvidence?: import("@/lib/matching/evidence").PhoneSkuEvidence;
   title: string;
   price: number;
   originalPrice?: number;

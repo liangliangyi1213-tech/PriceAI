@@ -1,4 +1,6 @@
 import type { Product } from "@/types/catalog";
+import { resolveCategoryCapability } from "@/lib/search/category-context";
+import { matchCategoryProduct } from "@/lib/matching/category-policy";
 
 import { compactText } from "./normalize";
 import type { NormalizedPlatformProduct } from "./types";
@@ -31,7 +33,7 @@ export function matchPhoneProduct(input: NormalizedPlatformProduct, products: Pr
   const inputBrand = input.brand;
   const haystack = compactText(`${input.title} ${input.externalProductId}`);
   const productIdentityTitle = input.title.replace(/\d+\s*(?:gb|g|tb|t)\b/gi, " ");
-  const assessedProducts = products.map((product) => {
+  const assessedProducts = products.filter(hasSyncCategoryStrategy).map((product) => {
     const productBrand = compactText(product.brand);
     const brandMatches = productBrand === compactText(inputBrand) || (inputBrand === "Apple" && productBrand === "apple");
     const productMatch = matchPhoneCatalogProductIdentity(product, productIdentityTitle);
@@ -74,6 +76,26 @@ export function matchPhoneProduct(input: NormalizedPlatformProduct, products: Pr
     return { status: variantMatch.status === "not_matched" ? "unmatched" : variantMatch.status, productMatch, variantMatch };
   }
   const variant = product.variants.find((candidate) => candidate.id === variantMatch.variantId);
-  if (!variant) return { status: "conflict", productMatch, variantMatch: { status: "conflict", evidenceSource: "structured", variantId: null } };
+  if (!variant || variant.productId !== product.id) return { status: "conflict", productMatch, variantMatch: { status: "conflict", evidenceSource: "structured", variantId: null } };
   return { status: "matched", product, variant, productMatch, variantMatch };
+}
+
+export function hasSyncCategoryStrategy(product: Product): boolean {
+  const category = resolveCategoryCapability(product.category === "phone" ? "phones" : product.category);
+  return category.status === "supported" && category.config.matcher === "phone"
+    && category.config.capabilities.catalogSyncPolicy === "phone_trust_gate";
+}
+
+/** Additional write admission, not a consumer price-usage grant. Mock stays demo. */
+export function syncSkuRejection(input: NormalizedPlatformProduct, product: Product, variantId: string): string | null {
+  if (!hasSyncCategoryStrategy(product)) return "sync_category_strategy_unavailable";
+  if (input.provenance === "mock") return null;
+  if (input.provenance !== "live_platform") return "sync_provenance_rejected";
+  const result = matchCategoryProduct({ categoryId: "phones", product, title: input.title, skuEvidence: input.skuEvidence });
+  if (result.status !== "matched") return `sync_sku_${result.reason}`;
+  const identity = input.skuEvidence?.identity;
+  if (result.confirmedVariantId !== variantId || identity?.platform !== input.platform
+    || identity.externalProductId !== input.externalProductId || identity.externalSkuId !== input.externalVariantId
+    || result.unconditionalSkuPrice !== input.price) return "sync_sku_offer_identity_mismatch";
+  return null;
 }

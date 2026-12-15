@@ -7,6 +7,7 @@ export type NormalizedPlatformProduct = {
   platform: MarketplaceId;
   externalProductId: string;
   externalVariantId: string | null;
+  skuEvidence?: import("@/lib/matching/evidence").PhoneSkuEvidence;
   title: string;
   normalizedTitle: string;
   brand: string | null;

@@ -1,7 +1,7 @@
 import type { PlatformAdapterId, PlatformSearchResult } from "@/lib/platforms/types";
 import type { Product } from "@/types/catalog";
 
-import { matchPhoneProduct } from "./matching";
+import { hasSyncCategoryStrategy, matchPhoneProduct, syncSkuRejection } from "./matching";
 import { normalizePlatformSearchResult } from "./normalize";
 import type { CatalogSyncPlan } from "./types";
 
@@ -15,6 +15,10 @@ export function buildCatalogSyncPlan(inputs: PlatformSearchResult[], products: P
     const normalized = normalizePlatformSearchResult(input, collectedAt);
     if (!normalized.ok) { plan.rejectedItems.push(normalized.rejection); continue; }
     plan.summary.normalized++;
+    if (!products.some(hasSyncCategoryStrategy)) {
+      plan.rejectedItems.push({ input, reason: "sync_category_strategy_unavailable" });
+      continue;
+    }
     if (normalized.value.provenance !== "mock" && normalized.value.provenance !== "live_platform") {
       plan.rejectedItems.push({ input, reason: "来源未通过 Catalog Sync 信任审核。" });
       continue;
@@ -41,6 +45,8 @@ export function buildCatalogSyncPlan(inputs: PlatformSearchResult[], products: P
       plan.rejectedItems.push({ input, reason: "缺少有效的 HTTPS 商品链接。" });
       continue;
     }
+    const skuRejection = syncSkuRejection(normalized.value, match.product, match.variant.id);
+    if (skuRejection) { plan.rejectedItems.push({ input, reason: skuRejection }); continue; }
     plan.matchedOffers.push({ normalized: normalized.value, product: match.product, variant: match.variant, productMatch: match.productMatch, variantMatch: match.variantMatch, offerIdentity: createOfferIdentity(normalized.value.platform, normalized.value.externalProductId, normalized.value.externalVariantId ?? undefined, match.variant.storage, match.variant.color) });
   }
   plan.summary.rejected = plan.rejectedItems.length; plan.summary.matched = plan.matchedOffers.length; plan.summary.unmatched = plan.unmatchedItems.length; plan.summary.ambiguous = plan.ambiguousItems.length;

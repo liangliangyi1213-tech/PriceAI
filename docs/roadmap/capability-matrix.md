@@ -221,6 +221,17 @@ SCORE-02 / AI-02 仍为 partial：本轮完成纯 TypeScript 品类适用性与�
 - Codex标准Build曾在沙箱内外遇到既有Turbopack globals.css子进程连接前exit 0 / Failed to write app endpoint /page，未改构建配置；用户本轮已明确确认当前最新K4-C1代码在Windows标准npm.cmd run build完整成功，本次采用该人工构建证据，最终收尾未再修改运行代码。全量1286 passed / 1 skipped、lint/typecheck/diff与敏感信息检查再次通过；范围恰为9个K4-C1文件。目标null-Score交付阻塞通过离线修复验收；不代表完整K4-C2 AI准入已接线，K4-B浏览器待办仍未验证。未访问生产/Storage/真实平台，不自行启动K4-C2。
 
 
+## K4-D Catalog Sync 品类与完整SKU最小接线（2026-12-15）
+
+- 真实调用链：runner → Adapter（product_only请求前拒绝）→ normalize → plan/既有严格Product与Variant匹配 → Sync Trust Gate → service持久化前重新构建审核计划 → Repository Offer/History。dry-run仅生成preview，不写Offer/History；既有runner批次审计仍可能写数据库，本轮未运行真实runner。
+- 实际缺口：Sync原先仅检查结构化属性和externalVariantId存在，没有完整供应端SKU—价格绑定；未消费统一品类注册的Sync策略；直接service入口缺少product_only阻断；持久化将preview直接视为写许可。本轮仅修复这些位置，不重写matcher或信任策略。
+- matching/plan复用K1-A supported/phone_trust_gate与K2-A1 matchCategoryProduct，真实来源必须满足既有matchPhoneSkuEvidence完整契约，并核对platform、externalProductId、externalSkuId、目标Variant和无条件金额。缺失/冲突/title-only/单Variant证据不足均拒绝，新增稳定sync_sku_*原因码。service在写入前复用原plan重审，拒绝篡改身份/金额/来源/URL的preview，使用权威Catalog对象写入。
+- K2-A2是planned品类离线属性契约，不授予Sync资格，故不接入正式写入；K2-B的display/sort/filter/compare/score/AI用途没有Sync写权限，不能替代Trust Gate，也没有为产生代码调用而重复计算消费端资格。
+- Mock仍兼容原有明确演示同步路径，不因jd/taobao/pdd平台名升级来源；真实SKU新增可选证据载体，无任何真实Adapter自动填充或新增请求。PDD/Taobao仍product_only，JD保持不可用。合成完整fixture通过仅证明契约行为，不证明真实平台数据/授权具备能力。底层Repository是内部IO原语，当前正式调用只来自重审后的service，不作为独立准入API。
+- RED三个真实缺口用例失败后修复；新增21项离线Sync契约测试，Sync/手机匹配定向203项通过，全量1323 passed / 1 skipped（显式本地镜像集成测试），lint/typecheck/diff通过。标准Turbopack build在沙箱内外均遇到globals.css子进程连接前exit 0 / Failed to write app endpoint /page，未改配置，Build未通过，需本轮Windows独立复核。
+- 最终收尾：用户本轮明确确认当前K4-D代码在Windows标准npm.cmd run build完整成功，采用该人工构建证据；Codex此前的Turbopack环境失败保留上述记录，不修改构建配置。最终复核定向203项、全量1323 passed / 1 skipped、lint/typecheck/diff及敏感信息检查通过，范围仅8个相关文件，未再修改运行代码。当前结论仅为正式代码接线和离线验收通过，不代表生产Sync或真实平台SKU能力已验收。
+- 未读取.env.local内容，未执行migration、生产DB/Storage/真实平台请求，无消费者、Score/AI、Provenance、Evidence原策略改动。K4-E需先明确范围并保留K4-B真实浏览器交互、真实AI质量/生产缓存独立验收；涉及生产持久化或真实平台能力的交付，仍受完整Supabase迁移重放、备份恢复、远程schema核验、独立审批及平台授权/完整SKU证据阻塞，不因本轮Sync fixture通过关闭。
+
 ## K4-C2 正式AI事实与缓存接线最终审查（2026-12-15）
 
 - 正式getProductInsight→buildProductFacts复用K2-C buildCategoryAttributeFacts/observeCatalogAttributes，价格独立读K2-B uses.aiPriceFact，评分复用scoreCatalogVariant；不修改原K2-B/K2-C/Provenance/Indicator/Evidence。Product中的规范Variant为权威目标，Offer归属、属性版本/scope/完整度/冲突由原契约检查，不接受live listing或title-only作为确权。
