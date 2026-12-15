@@ -12,12 +12,12 @@ function rowForCategory(category: string): ProductSearchRow {
 }
 
 describe("home recommendation feed", () => {
-  it("uses a popular heading when no personalization result exists", () => {
+  it("uses a neutral heading without claiming popularity when no personalization result exists", () => {
     const rows = searchCatalog(phones, { sort: "score_desc" });
     const feed = buildHomeRecommendationFeed(rows);
 
     expect(feed.mode).toBe("fallback");
-    expect(feed.heading).toBe("热门值得买");
+    expect(feed.heading).toBe("已收录商品推荐");
     expect(feed.description).toContain("暂无足够的个性化数据");
     expect(feed.items).toHaveLength(4);
   });
@@ -32,13 +32,13 @@ describe("home recommendation feed", () => {
       personalizedRows: [rows[1]],
     });
 
-    expect(withoutResults.heading).toBe("热门值得买");
+    expect(withoutResults.heading).toBe("已收录商品推荐");
     expect(personalized.mode).toBe("personalized");
     expect(personalized.heading).toBe("为你推荐");
     expect(personalized.items).toEqual([rows[1]]);
   });
 
-  it("keeps daily highlights distinct from the popular recommendation fallback", () => {
+  it("keeps daily highlights distinct from the recommendation fallback", () => {
     const rows = searchCatalog(phones, { sort: "score_desc" });
     const daily = buildHomeDailyHighlights(rows);
     const feed = buildHomeRecommendationFeed(rows, {

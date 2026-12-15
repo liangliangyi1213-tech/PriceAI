@@ -29,10 +29,11 @@ describe("home shopping navigation", () => {
     const { HomeCategoryNav } = await import("./home-category-nav");
     const html = renderToStaticMarkup(<HomeCategoryNav />);
 
-    expect(html).toContain('/search?category=clothing');
-    expect(html).toContain('/search?category=computers');
-    expect(html).toContain('/search?category=headphones');
-    expect(html).toContain('/search?category=appliances');
+    expect(html).toContain('/search?category=phones');
+    for (const category of ["clothing", "computers", "headphones", "appliances"]) {
+      expect(html).not.toContain(`/search?category=${category}`);
+    }
+    expect((html.match(/aria-disabled="true"/g) ?? []).length).toBe(5);
     expect(html).not.toContain('/rankings/phones');
     expect(html).toContain("即将支持");
   });

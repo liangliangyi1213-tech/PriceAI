@@ -3,6 +3,8 @@ import Link from "next/link";
 import { CatalogProductImage } from "@/components/catalog/catalog-product-image";
 import type { CatalogImageResolution } from "@/lib/catalog-images/types";
 import type { HomeDailyHighlight } from "@/lib/home/home-feed";
+import { getHomeProductDetails } from "@/lib/home/home-feed";
+import { specificationSummary } from "@/components/search/specification-summary";
 import { formatPrice } from "@/lib/pricing/offers";
 
 import { PriceAIScore } from "./priceai-score";
@@ -20,7 +22,10 @@ export function HeroDiscovery({ highlights, imagesByProductId }: { highlights: H
         <Link className="text-xs font-semibold text-blue-700 hover:text-blue-800" href="/rankings">看榜单 →</Link>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-        {highlights.slice(0, 2).map(({ row, reason }) => (
+        {highlights.slice(0, 2).map(({ row, reason }) => {
+          const { variant, offer, score, sourceLabel, scoreDisclosure } = getHomeProductDetails(row);
+          const specification = specificationSummary(row.product.category, variant);
+          return (
           <Link
             className="group flex min-w-0 items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-slate-50"
             href={`/products/${row.product.slug}`}
@@ -32,14 +37,17 @@ export function HeroDiscovery({ highlights, imagesByProductId }: { highlights: H
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-500">{row.product.brand}</p>
               <h2 className="mt-1 truncate text-sm font-bold tracking-[-0.02em] text-slate-950 group-hover:text-blue-700">{row.product.name}</h2>
+              {specification ? <p className="mt-1 text-xs leading-5 text-slate-500">报价规格：{specification}</p> : null}
               <p className="mt-1 truncate text-[11px] text-slate-500">{reason}</p>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-base font-bold text-slate-950">{row.lowestOffer ? `${formatPrice(row.lowestOffer.price)} 起` : "暂无报价"}</p>
-                <PriceAIScore score={row.valueScore} showLabel={false} size="compact" />
+                <p className="text-base font-bold text-slate-950">{offer ? formatPrice(offer.price) : "暂无合格报价"}</p>
+                <PriceAIScore score={score} showLabel={false} size="compact" />
               </div>
+              {sourceLabel ? <p className="mt-2 text-xs leading-5 text-slate-600">{sourceLabel}</p> : null}
+              <p className="mt-1 text-xs leading-5 text-slate-500">{scoreDisclosure}</p>
             </div>
           </Link>
-        ))}
+        ); })}
       </div>
     </aside>
   );

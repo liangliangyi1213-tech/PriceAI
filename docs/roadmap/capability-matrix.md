@@ -1,5 +1,14 @@
 # 能力与证据总表
 
+## K4-E1 首页信息可信度局部优化（2026-12-15）
+
+- 仅调整首页推荐/今日关注、分类入口及推荐文案，不改首页结构、商品图片、搜索入口、购物发现、排序及去重。复用searchCatalog现有selectedVariantId/lowestOffer/valueScore；getHomeProductDetails只呈现同Product目标Variant的报价及既有分数，不另选低价规格、不重算Score，无合格报价保留商品并显示中性状态。
+- 非首Variant最低价离线fixture验证512GB白色规格、价格与scoreCatalogVariant同目标结果一致，渲染不修改输入；移除“起”以表达已展示规格对应金额。跨Variant不继承演示来源：报价复用catalogOfferSourceLabel，评分演示提示复用hasDemonstrationCatalogOffers；mock/seed明确演示，catalog/platform_sync保留非实时记录语义，unknown未获合格报价，不生成默认价格或0分。
+- 手机入口保留；现有导航中的planned品类按统一注册表状态显示“即将支持”的非链接状态，不维护另一套支持状态、不启用新品类。无热度证据的“当前热门/热门值得买”改为“按PriceAI评分整理/已收录商品推荐”，排序算法不变。
+- RED阶段11项失败后最小修复；新增8项首页展示用例，首页测试38项通过，包含手机价格/Compare/Score/AI/详情回归的定向248项通过，全量1331 passed / 1 skipped（显式本地镜像集成测试）。lint/typecheck/diff及敏感信息检查通过，.env.local未被Git跟踪。
+- Codex标准Turbopack build此前在沙箱内外均遇到globals.css子进程连接前exit 0 / Failed to write app endpoint /page，未改构建配置；最终收尾用户本轮明确确认当前K4-E1八个文件在Windows标准npm.cmd run build完整成功，采用该人工构建证据。未建立或访问会连接生产依赖的首页预览，1280px/390px浏览器视觉验收未完成；静态测试不代表视觉PASS。
+- 最终范围复核仅8个相关文件，定向248项、全量1331 passed / 1 skipped、lint/typecheck/diff与敏感信息检查再次通过；收尾未修改运行代码。代码/离线范围完成，不启动K4-E2。无migration、生产数据库/Storage/真实平台/AI请求；Matcher、Provenance、价格用途、SKU Evidence、Score/AI和Sync策略均未改。首页到详情的规格延续仍由后续独立任务处理，本轮只修首页自身规格/报价一致性；K4-B浏览器、真实AI质量与生产缓存验证待办保留，不能据此宣称生产验收完成。
+
 审查：2026-12-09；基线 `06d8116`。主入口：[项目主规划](priceai-master-plan.md)。本表是能力状态唯一事实表，新增任务先查询对应 ID。
 
 ## 状态及证据定义

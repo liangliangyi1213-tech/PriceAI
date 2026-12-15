@@ -1,5 +1,6 @@
 import { searchCategoryIds, searchCategoryRegistry } from "@/lib/search/category-context";
 import { formatPrice } from "@/lib/pricing/offers";
+import { catalogOfferSourceLabel, hasDemonstrationCatalogOffers } from "@/lib/pricing/offer-provenance";
 import { canUseOfferForCompare } from "@/lib/catalog/provenance";
 import type { ProductSearchRow } from "@/lib/search/products";
 
@@ -28,6 +29,21 @@ export type HomeDailyHighlight = {
   row: ProductSearchRow;
   reason: string;
 };
+
+/** Present the existing Catalog selection; never select another Variant or rescore. */
+export function getHomeProductDetails(row: ProductSearchRow) {
+  const variant = row.product.variants.find((candidate) => candidate.id === row.selectedVariantId
+    && candidate.productId === row.product.id);
+  const offer = variant && row.lowestOffer?.variantId === variant.id ? row.lowestOffer : undefined;
+  const score = offer ? row.valueScore : null;
+  return {
+    variant, offer, score,
+    sourceLabel: offer ? catalogOfferSourceLabel(offer) : null,
+    scoreDisclosure: score === null ? "数据不足，暂不评分"
+      : hasDemonstrationCatalogOffers(variant?.offers ?? []) ? "评分含演示数据，仅供参考"
+        : "PriceAI 算法评分，仅供参考",
+  };
+}
 
 export type DiscoveryItem = {
   id: string;
@@ -71,9 +87,9 @@ export function buildHomeRecommendationFeed(
 
   return {
     mode: "fallback",
-    heading: "热门值得买",
-    eyebrow: "当前热门",
-    description: "暂无足够的个性化数据，先为你展示当前已收录商品中的热门值得买。",
+    heading: "已收录商品推荐",
+    eyebrow: "按 PriceAI 评分整理",
+    description: "暂无足够的个性化数据，先为你整理已收录商品，评分仅供选购参考。",
     items: fallbackRows.slice(0, 4),
   };
 }

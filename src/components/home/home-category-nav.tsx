@@ -24,6 +24,11 @@ export function HomeCategoryNav() {
         </Link>
         {homepageCategoryIds.map((categoryId) => {
           const category = searchCategoryRegistry[categoryId];
+          if (category.status !== "supported") return (
+            <span aria-disabled="true" className="inline-flex min-h-9 cursor-default items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-500" key={category.id}>
+              {category.label}<span className="text-xs">即将支持</span>
+            </span>
+          );
           return (
           <Link
             className="inline-flex min-h-9 items-center rounded-lg border border-blue-100 bg-blue-50 px-3 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100"

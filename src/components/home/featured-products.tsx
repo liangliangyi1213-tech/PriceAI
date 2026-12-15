@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CatalogProductImage } from "@/components/catalog/catalog-product-image";
 import type { CatalogImageResolution } from "@/lib/catalog-images/types";
 import type { HomeRecommendationFeed } from "@/lib/home/home-feed";
+import { getHomeProductDetails } from "@/lib/home/home-feed";
+import { specificationSummary } from "@/components/search/specification-summary";
 import { formatPrice } from "@/lib/pricing/offers";
 
 import { PriceAIScore } from "./priceai-score";
@@ -24,7 +26,8 @@ export function FeaturedProducts({ feed, imagesByProductId }: { feed: HomeRecomm
         data-mobile-scroll="contained"
       >
         {feed.items.map((row) => {
-          const primaryVariant = row.product.variants[0];
+          const { variant, offer, score, sourceLabel, scoreDisclosure } = getHomeProductDetails(row);
+          const specification = specificationSummary(row.product.category, variant);
           const availabilityLabel = row.platformCount > 1 ? "多平台可比" : "已收录报价";
           return (
             <Link
@@ -39,14 +42,16 @@ export function FeaturedProducts({ feed, imagesByProductId }: { feed: HomeRecomm
                   <span className="rounded-lg bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">{availabilityLabel}</span>
                 </div>
                 <h3 className="mt-2 text-lg font-bold tracking-[-0.025em] text-slate-950 group-hover:text-blue-700">{row.product.name}</h3>
-                {primaryVariant?.storage ? <p className="mt-1 text-sm text-slate-500">{primaryVariant.storage}</p> : null}
-                <div className="mt-5 flex items-end justify-between gap-2 border-t border-slate-100 pt-4">
+                {specification ? <p className="mt-1 text-sm leading-5 text-slate-500">报价规格：{specification}</p> : null}
+                <div className="mt-5 flex flex-wrap items-end justify-between gap-2 border-t border-slate-100 pt-4">
                   <div>
-                  <p className="text-xl font-bold text-slate-950">{row.lowestOffer ? `${formatPrice(row.lowestOffer.price)} 起` : "暂无报价"}</p>
+                  <p className="text-xl font-bold text-slate-950">{offer ? formatPrice(offer.price) : "暂无合格报价"}</p>
                     <p className="mt-1 text-xs text-slate-500">当前已收录报价</p>
                   </div>
-                  <PriceAIScore score={row.valueScore} size="compact" />
+                  <PriceAIScore score={score} size="compact" />
                 </div>
+                {sourceLabel ? <p className="mt-2 text-xs leading-5 text-slate-600">{sourceLabel}</p> : null}
+                {score !== null ? <p className="mt-1 text-xs leading-5 text-slate-500">{scoreDisclosure}</p> : null}
               </div>
             </Link>
           );
