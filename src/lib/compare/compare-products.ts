@@ -1,6 +1,6 @@
 import { getLowestOffer } from "@/lib/pricing/offers";
 import { observeCatalogOffer, evaluatePriceObservation } from "@/lib/pricing/observation";
-import { scoreVariant } from "@/lib/scoring/value-score";
+import { scoreCatalogVariant } from "@/lib/scoring/catalog-score";
 import type { Product, ProductVariant } from "@/types/catalog";
 import { resolveCategoryCapability } from "@/lib/search/category-context";
 import { catalogOfferSourceLabel, catalogScoreSourceDisclosure } from "@/lib/pricing/offer-provenance";
@@ -39,7 +39,7 @@ function toCompareView(product: Product, selection: Readonly<Record<string, stri
     name: product.name,
     selectedVariantId: variant?.id ?? null,
     selectionSource: !variant ? "invalid" : explicit ? "explicit" : "automatic",
-    valueScore: variant && lowestOffer ? scoreVariant(variant).total : null,
+    valueScore: variant && lowestOffer ? scoreCatalogVariant(product, variant.id).total : null,
     lowestPrice: lowestOffer?.price ?? null,
     lowestPricePlatform: lowestOffer?.platform ?? null,
     lowestPriceSourceLabel: lowestOffer ? catalogOfferSourceLabel(lowestOffer) : null,

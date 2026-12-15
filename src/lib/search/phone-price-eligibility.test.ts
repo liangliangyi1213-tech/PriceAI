@@ -38,8 +38,11 @@ describe("formal phone search Catalog price eligibility wiring", () => {
   });
   it("uses K2-B once per associated Offer without fabricating SKU or fetch evidence", () => {
     const spy = vi.spyOn(observation, "evaluatePriceObservation");
-    searchPhoneCatalog([phones[0]], { sort: "price_asc" });
-    expect(spy).toHaveBeenCalledTimes(phones[0].variants.flatMap((v) => v.offers).length);
+    const row = searchPhoneCatalog([phones[0]], { sort: "price_asc" })[0];
+    const scoredVariant = phones[0].variants.find((v) => v.id === row.selectedVariantId)!;
+    // Catalog selection evaluates all offers once; the independent Score
+    // entry reassesses only the selected Variant for score-specific usage.
+    expect(spy).toHaveBeenCalledTimes(phones[0].variants.flatMap((v) => v.offers).length + scoredVariant.offers.length);
     for (const [p, c] of spy.mock.calls) {
       expect(p).toMatchObject({ origin: "catalog_record", currency: "CNY", observedAt: null, validUntil: null });
       expect(p.skuEvidence).toBeUndefined(); expect(c.product.id).toBe(p.productId);

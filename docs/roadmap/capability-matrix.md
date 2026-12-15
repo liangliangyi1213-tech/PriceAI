@@ -50,7 +50,7 @@
 
 | ID / 能力范围 | 状态 | 实际入口和已核读行为 / 测试证据 | C/O/R/D/P | 剩余风险与下一步 |
 | SCORE-01 手机公式/readiness | completed | `scoring/value-score.ts`保持既有公式；readiness拒绝不可信/缺失事实；after-sales=90标为算法基准；readiness/value-score测试 | ✓/✓/—/?/? | 当前演示Score可用，不是平台真实评分；价格基准和performance不能直接跨类目 |
-| SCORE-02 全品类评分适用策略 | partial | K2-C scoring/category-policy.ts纯适用性入口，复用phone_v1公式、K2-B及readiness；手机金样回归 | ✓/✓/—/—/— | 仅手机；未接入正式路径，其他品类无评分策略，不默认手机模型 |
+| SCORE-02 全品类评分适用策略 | partial | K4-C1消费者Score入口经catalog-score.ts委托K2-C；搜索/首页、Compare、详情、手机榜单已接线，null评分有详情AI交付保护 | ✓/✓/—/—/— | 仅手机；K4-C2完整AI准入未接线，其他品类无策略；Windows构建用户确认成功，部署未验证 |
 | AI-01 已准入Offer事实/缓存 | completed | `ai/product-insight.ts`逐字段构建facts，`facts-hash.ts`含provenance/readiness；cache upsert bounded网络重试；facts/cache测试 | ✓/✓/H/?/? | 完成事实来源边界；没有本轮真实模型/当前远程缓存验证 |
 | AI-02 通用属性与购买建议质量 | partial | K2-C ai/attribute-facts.ts离线语义快照复用属性/来源/价格准入；旧ProductFacts与缓存字节兼容 | ✓/✓/?/?/? | 新快照未接入生成/缓存/页面；仍只支持手机描述性属性，不推断合身/功效/健康或供应端SKU |
 | HIST-01 价格历史来源表达 | completed | history mapper保留source，presentation区分demo/同步/unknown；history相关测试 | ✓/✓/H/?/? | 图表有实现不代表存在真实历史序列；不同价格条件序列未来应隔离 |
@@ -192,3 +192,30 @@ SCORE-02 / AI-02 仍为 partial：本轮完成纯 TypeScript 品类适用性与�
 - Codex标准Build曾遇到既有Turbopack globals.css子进程连接前exit 0、Failed to write app endpoint /page；沙箱外同命令也失败，未改构建配置。用户于本轮明确确认针对当前K4-B八个文件的Windows标准npm.cmd run build完整成功，本次采用该人工构建证据，最终审查未修改运行代码。全量1256 passed / 1 skipped、lint/typecheck/diff检查再次通过。
 - 最终浏览器能力核查：Computer Use已初始化并枚举应用，未返回可用浏览器窗口；已有Vitest fixture替换Repository，可复用静态页面验证，但没有隔离的Compare浏览器预览入口。未为验收新增大型预览系统，也未启动可能访问生产配置的正式页面。桌面/移动端、选择器点击及真实历史导航保持未验证，不以静态测试或工具初始化宣称浏览器PASS。
 - 生产/部署/真实平台均未验证；未执行migration、数据库/Storage或平台操作。后续跨搜索/详情的规格上下文和Score/AI/Sync新契约接线仍独立待办；K4-C须复用当前URL选择、Product/Variant/Offer归属与uses.compare资格，先补隔离浏览器验证，不自行启动下一阶段。
+
+## K4-C1 消费者Score品类与价格资格接线（2026-12-13，未提交）
+
+### 2026-12-15首次最终审查：停止提交（历史阻塞，后续保护见下）
+
+- 新增同一catalog-score.test.ts内的纯离线冲突复现：可信来源标签的异常价格1.001使新Score=null，但旧buildProductFacts仍返回valueScore=95、lowestPrice=1.001。使用内存cache fixture验证getProductInsight可在不生成/写入时直接返回旧建议；真实ProductInsightPanel静态渲染仍含95/100与“综合性价比较高”。这是缺陷特征测试，测试通过不表示该安全边界通过。
+- 实际代码路径为详情页scoreCatalogVariant与getProductInsight并行，后者buildProductFacts→旧hash→cache命中或fallback，面板不校验与当前Score一致性。verified样本不触发演示免责声明；演示声明本身也不能解决评分矛盾。正常手机facts/hash兼容仍成立。
+- 限定证据：以上是合成异常DTO及内存缓存，不是真实平台/生产数据；当前本地migration的offers.price为numeric(12,2)，通常不直接保留三位小数，所以不能断言生产已出现该样本或冲突。尽管如此，消费者应用层通路缺少过渡保护，按最终验收要求作为阻塞保留，不推送未解决的边界。
+- 最小后续方案需独立确认：在详情页交付AI建议前，根据同一Product/Variant的新Score/readiness检查兼容性，冲突时返回明确的建议暂不可用状态，并覆盖cache命中与fallback两条路径；不得放宽Score，不能仅加演示文案。完整AI price/attribute gate与语义hash接线留给K4-C2，不改历史cache数据或重构schema。
+- 本次全量1279 passed / 1 skipped，typecheck、lint、diff检查通过；仍仅8个K4-C1文件。Windows本轮Build尚未收到实际成功确认，不能记录PASS；不沿用前阶段Build。K4-B浏览器仍未验证。未改运行逻辑、缓存实现、评分公式或现有安全策略，未commit/push。
+
+- 新增纯薄入口 `scoring/catalog-score.ts` 的 scoreCatalogVariant(product, variantId)，仅将旧phone类别映射到已有phones注册ID、传入当前目标及评价时钟，委托K2-C scoreCategoryVariant。不补默认Variant、不重写任何来源/证据/评分规则。
+- 正式调用方：search/products.ts（搜索及首页复用）、compare/compare-products.ts（用户选定Variant）、商品详情和手机榜单（保留各自当前首Variant上下文）。不改变规格选择范围；榜单缺少Variant时安全返回null。原scoreVariant公式/权重/Readiness和K2-C源码均不变。
+- K2-C独立检查supported/策略、Product/Variant/Offer归属、K2-B uses.score以及逐事实readiness，再调用原数学引擎。不得复用catalogSort或compare许可；新增测试将compare保留允许、仅拒绝score，正式搜索与Compare均返回null。选定Variant的Offer需要额外纯内存Score评估，不增加任何API/数据库请求，K4-A调用次数测试据此区分两个用途阶段。
+- 8款手机全部Variant合法金样总分不变；商品参考/条件价格、不完整title-only SKU投影、错绑、非法金额、缺rating/sales、planned/unknown、缺评分策略拒绝。条件与SKU反例为显式测试投影，不宣称旧Offer DTO具备新增字段或平台提供真实SKU。无合格事实为null，不借另一个Variant；售后90仍仅原有isPlatformFact=false算法基准。
+- 安全纠正：过去直接调用数学引擎可能接受正数但精度非法、身份错绑或品类不适用的输入；消费者入口现拒绝。合法Catalog demo/recorded原政策不变，recorded不因有数字获得Score资格。此为合成异常样本证据，未核实生产存在异常数据。
+- AI buildProductFacts、AI生成、facts hash及缓存写入完全未改，仍调用旧引擎，合法手机AI字节兼容测试通过。异常数据下消费者分数可能与旧AI快照不同，这是尚未接线的边界，留给独立K4-C2，不由本轮自动改变缓存事实或生成行为。
+- TDD：首轮RED3项行为失败后接线；新增22项正式入口测试，通过原手机金样、搜索/Compare gate与AI/cache不变性。定向评分/搜索/Compare/AI共222项通过；全量1278 passed / 1 skipped（显式本地镜像集成测试），lint/typecheck/diff检查通过。K4-B浏览器交互仍未验证，本轮未标为PASS。
+- 标准Turbopack build已执行，沙箱内外均遇到既有globals.css子进程连接前退出exit 0 / Failed to write app endpoint /page；未修改构建配置，不记Build PASS，需Windows独立复核。无migration/生产数据库/Storage/真实平台请求；.env.local未跟踪，敏感模式扫描无匹配。未commit/push，不启动K4-C2。
+
+### K4-C1 详情页AI过渡保护与最终验收（2026-12-15）
+
+- 运行代码仅在详情页增加交付保护：复用同一product/variant的scoreCatalogVariant结果，仅status=supported且total非null才调用getProductInsight。拒绝时在进入服务前短路为null，显示“当前评分事实不足或未通过资格检查，AI购买建议暂不可用”，不调用缓存、生成或fallback，不将评分补0，不改写或删缓存。
+- 新增insight-consistency.test.tsx，复用正式详情页、实际AI服务/fallback/面板，用mock Repository及内存cache/generator替代所有外部IO。RED四条异常/错归属页面用例失败后修复；7项覆盖cache、generation、fallback各自的拒绝/正常行为及另一Variant不能授权当前目标。正常路径保持相同productId/variantId/factsHash，演示声明继续显示。
+- 旧buildProductFacts与cache底层未改，所以原冲突特征测试仍能复现服务级95分；消费者详情页在Score=null时现已拒绝进入这条路径。这不等于K4-C2完成：仍未对Score可用时全部AI价格/属性事实逐字段重新准入，未比较任意旧生成文本与新事实，非null分数/事实变化的一致性和语义hash接线需独立验收。
+- 本轮修复涉及详情页、一个新增测试文件与能力矩阵；加既有未提交K4-C1文件共9个。定向Score/AI/cache/详情145项通过，全量1286 passed / 1 skipped，lint/typecheck/diff与敏感模式检查通过；.env.local未跟踪，无生产、Storage或真实平台请求。无评分公式、Provenance、SKU Evidence、数据库或缓存架构改动。
+- Codex标准Build曾在沙箱内外遇到既有Turbopack globals.css子进程连接前exit 0 / Failed to write app endpoint /page，未改构建配置；用户本轮已明确确认当前最新K4-C1代码在Windows标准npm.cmd run build完整成功，本次采用该人工构建证据，最终收尾未再修改运行代码。全量1286 passed / 1 skipped、lint/typecheck/diff与敏感信息检查再次通过；范围恰为9个K4-C1文件。目标null-Score交付阻塞通过离线修复验收；不代表完整K4-C2 AI准入已接线，K4-B浏览器待办仍未验证。未访问生产/Storage/真实平台，不自行启动K4-C2。

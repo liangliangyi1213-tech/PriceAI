@@ -1,6 +1,6 @@
 import { getLowestOffer } from "@/lib/pricing/offers";
 import { evaluatePriceObservation, observeCatalogOffer, type PriceEligibility } from "@/lib/pricing/observation";
-import { scoreVariant } from "@/lib/scoring/value-score";
+import { scoreCatalogVariant } from "@/lib/scoring/catalog-score";
 import type { Offer, Product, ProductVariant } from "@/types/catalog";
 
 import type { ProductSearchQuery, ProductSearchSort } from "./query";
@@ -94,7 +94,7 @@ function getProductMetrics(
     undefined,
   );
   const lowestOffer = lowestEntry?.offer;
-  const valueScore = lowestEntry ? scoreVariant(lowestEntry.variant).total : null;
+  const valueScore = lowestEntry ? scoreCatalogVariant(product, lowestEntry.variant.id).total : null;
   const rating = lowestOffer && canUseOfferFact(lowestOffer, "rating", "sort") ? lowestOffer.rating : null;
   const sales = lowestOffer && canUseOfferFact(lowestOffer, "sales", "sort") ? lowestOffer.sales : null;
   const platformCount = new Set(variantOffers.map((entry) => entry.offer.platform)).size;

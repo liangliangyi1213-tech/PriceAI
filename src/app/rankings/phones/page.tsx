@@ -8,13 +8,13 @@ import type { CatalogImageResolution } from "@/lib/catalog-images/types";
 import { getProducts } from "@/lib/catalog/repository";
 import { formatPrice } from "@/lib/pricing/offers";
 import { getRankingPriceOffer, sortProducts } from "@/lib/ranking/products";
-import { scoreVariant } from "@/lib/scoring/value-score";
+import { scoreCatalogVariant } from "@/lib/scoring/catalog-score";
 
 const noImage: CatalogImageResolution = { kind: "none", source: "none", url: null, imageId: null, platform: null };
 
 export default async function Page() {
   const products = await getProducts();
-  const rows = sortProducts(products.map((product) => ({ product, score: scoreVariant(product.variants[0]).total })), "recommended");
+  const rows = sortProducts(products.map((product) => ({ product, score: scoreCatalogVariant(product, product.variants[0]?.id).total })), "recommended");
   const imageResults = await resolveCatalogImagesForProducts(products.map((product) => ({
     productId: product.id,
     variantId: null,
