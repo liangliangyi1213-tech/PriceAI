@@ -73,19 +73,19 @@ describe("formal Catalog Score entry", () => {
     p.variants[0].offers.forEach((o) => { o.variantId = "foreign"; });
     expect(scoreCatalogVariant(p, p.variants[0].id).total).toBeNull();
   });
-  it("documents the release blocker: rejected Score can still appear in the unchanged AI cache/panel path", async () => {
+  it("rejects conflicting legacy cache recommendations before the AI panel path", async () => {
     const p = structuredClone(phones[0]), v = p.variants[0];
     v.offers.forEach((o) => { o.price = 1.001; o.source = "verified_platform"; });
     expect(scoreCatalogVariant(p, v.id).total).toBeNull();
     const legacyFacts = buildProductFacts(p, v);
-    expect(legacyFacts.valueScore).toBe(95);
-    expect(legacyFacts.lowestPrice).toBe(1.001);
-    const cached = fallbackInsight(legacyFacts);
+    expect(legacyFacts.valueScore).toBeNull();
+    expect(legacyFacts.lowestPrice).toBeNull();
+    const cached = { ...fallbackInsight(legacyFacts), verdict: "95/100 综合性价比较高" };
     const generate = vi.fn();
     const cache = { get: vi.fn().mockResolvedValue(cached), upsert: vi.fn() };
     const insight = await getProductInsight(p, v, { cache, generate });
-    expect(generate).not.toHaveBeenCalled(); expect(cache.upsert).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled(); expect(cache.upsert).not.toHaveBeenCalled(); expect(cache.get).not.toHaveBeenCalled();
     const html = renderToStaticMarkup(createElement(ProductInsightPanel, { insight, usesDemonstrationData: false }));
-    expect(html).toContain("95/100"); expect(html).toContain("综合性价比较高");
+    expect(html).not.toContain("95/100"); expect(html).not.toContain("综合性价比较高");
   });
 });

@@ -11,6 +11,10 @@ export type ProductInsight = {
 };
 
 export type ProductFacts = {
+  admission?: {
+    version: 2; productId: string; variantId: string; categoryId: string; eligible: boolean;
+    offerIds: string[]; assessments: import("./attribute-facts").CategoryAiAssessment[];
+  };
   productName: string;
   brand: string;
   valueScore: number | null;
@@ -21,7 +25,7 @@ export type ProductFacts = {
     afterSales: ScoreReadiness["algorithmBasis"]["afterSales"];
   };
   specs: Record<string, string>;
-  variant: { storage: string; color: string; region: string; condition: string };
+  variant: { storage: string | null; color: string | null; region: string | null; condition: string | null };
   provenance: {
     status: "demonstration" | "verified" | "recorded" | "live" | "mixed" | "unknown";
     demonstration: boolean;

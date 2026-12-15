@@ -32,7 +32,7 @@ describe("detail Score-to-AI delivery transition guard", () => {
     state.mode = mode;
     const p = state.product as typeof phones[0]; p.variants[0].offers.forEach((o) => { o.price = 1.001; o.source = "verified_platform"; });
     expect(scoreCatalogVariant(p, p.variants[0].id).total).toBeNull();
-    expect(buildProductFacts(p, p.variants[0]).valueScore).toBe(95);
+    expect(buildProductFacts(p, p.variants[0]).valueScore).toBeNull();
     const html = await render();
     expect(html).toContain("当前评分事实不足或未通过资格检查，AI 购买建议暂不可用");
     expect(html).not.toContain("95/100"); expect(html).not.toContain("综合性价比较高");

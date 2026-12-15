@@ -93,7 +93,10 @@ describe("AI category attribute facts, not production AI wiring", () => {
     const before = hashProductFacts(facts); const serialize = (value: unknown): string => value === null || typeof value !== "object"
       ? JSON.stringify(value) : Array.isArray(value) ? `[${value.map(serialize).join(",")}]`
         : `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${serialize((value as Record<string, unknown>)[key])}`).join(",")}}`;
-    expect(before).toBe(createHash("sha256").update(serialize(facts)).digest("hex"));
+    // The legacy serializer stays compatible, while formal v2 facts deliberately
+    // use new admission metadata and order normalization instead of old keys.
+    const legacyShape = { ...facts }; delete legacyShape.admission;
+    expect(hashProductFacts(legacyShape)).toBe(createHash("sha256").update(serialize(legacyShape)).digest("hex"));
     buildCategoryAttributeFacts(i);
     expect(buildProductFacts(i.product, i.product.variants[0])).toEqual(facts);
     expect(hashProductFacts(facts)).toBe(before);

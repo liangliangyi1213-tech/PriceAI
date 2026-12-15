@@ -1,8 +1,8 @@
-import type { Offer, Product, ProductVariant } from "@/types/catalog";
-import { getLowestOffer } from "@/lib/pricing/offers";
-import { scoreVariant } from "@/lib/scoring/value-score";
-import { classifyOfferProvenance, getAiOfferFactReadiness, hasAnyAiOfferFact } from "@/lib/catalog/provenance";
-import { isCatalogPerformanceReady } from "@/lib/scoring/readiness";
+import type { Product, ProductVariant } from "@/types/catalog";
+import { scoreCatalogVariant } from "@/lib/scoring/catalog-score";
+import { getScoreReadiness } from "@/lib/scoring/readiness";
+import { buildCategoryAttributeFacts, observeCatalogAttributes } from "./attribute-facts";
+import { classifyOfferProvenance } from "@/lib/catalog/provenance";
 
 import { hashProductFacts } from "./facts-hash";
 import type {
@@ -105,65 +105,52 @@ function logCacheFailure(operation: "read" | "write", error: unknown) {
 }
 
 export function buildProductFacts(product: Product, variant: ProductVariant): ProductFacts {
-  const score = scoreVariant(variant);
-  const provenances = variant.offers.map(classifyOfferProvenance);
-  const kinds = [...new Set(provenances.map((provenance) => provenance.kind))];
-  const statuses = new Set(provenances.map((provenance) => provenance.trust));
-  const provenanceStatus: ProductFacts["provenance"]["status"] = provenances.length === 0
-    ? "unknown"
-    : statuses.size > 1
-      ? "mixed"
-      : statuses.has("demonstration")
-        ? "demonstration"
-        : statuses.has("verified")
-          ? "verified"
-          : statuses.has("recorded")
-            ? "recorded"
-          : statuses.has("live")
-            ? "live"
-            : "unknown";
-  const aiOffers = variant.offers.map((offer) => ({ offer, readiness: getAiOfferFactReadiness(offer) }))
-    .filter(({ readiness }) => hasAnyAiOfferFact(readiness));
-  const aiPriceOffers: Offer[] = aiOffers.flatMap(({ offer, readiness }) => (
-    readiness.price ? [offer] : []
-  ));
-
+  // Product is the authoritative server Catalog target, not a detached Variant payload.
+  const targets = product.variants.filter((v) => v.id === variant.id && v.productId === product.id);
+  const target = targets.length === 1 && variant.productId === product.id ? targets[0] : undefined;
+  const score = scoreCatalogVariant(product, target?.id);
+  const readiness = score.score?.readiness ?? getScoreReadiness(variant, undefined);
+  const now = new Date().toISOString();
+  const evidence = target ? observeCatalogAttributes(product, target.id) ?? undefined : undefined;
+  const entries = (target?.offers ?? []).map((offer) => ({ offer, assessment: buildCategoryAttributeFacts({
+    categoryId: product.category === "phone" ? "phones" : product.category,
+    product, variantId: target!.id, offerId: offer.id, now, evidence,
+  }) }));
+  const admitted = entries.filter((e) => e.assessment.facts !== null);
+  const attributes = admitted.find((e) => e.assessment.attributeAdmission.allowed)?.assessment.facts?.attributes ?? [];
+  const specs = Object.fromEntries(attributes.map((a) => [a.id, a.value.state === "known"
+    ? a.value.kind === "quantity" ? `${a.value.amount}${a.value.unit}` : String(a.value.value) : ""]));
+  const provenances = (target?.offers ?? []).map(classifyOfferProvenance);
+  const trusts = new Set(provenances.map((p) => p.trust));
+  const status = trusts.size > 1 ? "mixed" : provenances[0]?.trust ?? "unknown";
+  const offers = admitted.map(({ offer, assessment }) => {
+    const f = assessment.facts!;
+    return { platform: offer.platform, price: f.offerFacts.price ? Number(f.offerFacts.price.amount) : null,
+      rating: f.offerFacts.rating, sales: f.offerFacts.sales, afterSales: f.offerFacts.warranty,
+      readiness: { price: f.readiness.price.allowed, rating: f.readiness.rating, sales: f.readiness.sales, afterSales: f.readiness.warranty },
+      provenance: f.provenance };
+  });
+  const prices = offers.flatMap((o) => o.price === null ? [] : [o.price]);
   return {
-    productName: product.name,
-    brand: product.brand,
-    valueScore: score.total,
-    scoreReadiness: score.readiness,
-    algorithmInputs: {
-      performance: isCatalogPerformanceReady(variant.performance) ? variant.performance : null,
-      performanceKind: "catalog_algorithm_input",
-      afterSales: score.readiness.algorithmBasis.afterSales,
-    },
-    specs: product.specs,
-    variant: {
-      storage: variant.storage,
-      color: variant.color,
-      region: variant.region,
-      condition: variant.condition,
-    },
-    provenance: {
-      status: provenanceStatus,
-      demonstration: provenances.some((provenance) => provenance.demonstration),
-      offerKinds: kinds,
-    },
-    offers: aiOffers.map(({ offer, readiness }) => ({
-      platform: offer.platform,
-      price: readiness.price ? offer.price : null,
-      rating: readiness.rating ? offer.rating : null,
-      sales: readiness.sales ? offer.sales : null,
-      afterSales: readiness.afterSales ? offer.warranty : null,
-      readiness,
-      provenance: classifyOfferProvenance(offer),
-    })),
-    lowestPrice: getLowestOffer(aiPriceOffers)?.price ?? null,
+    admission: { version: 2, productId: product.id, variantId: variant.id, categoryId: product.category,
+      offerIds: entries.map((e) => e.offer.id).sort(),
+      eligible: score.status === "supported" && score.total !== null && attributes.length > 0 && prices.length > 0,
+      assessments: [...entries].sort((a,b) => a.offer.id < b.offer.id ? -1 : a.offer.id > b.offer.id ? 1 : 0).map((e) => e.assessment) },
+    productName: product.name, brand: product.brand, valueScore: score.total, scoreReadiness: readiness,
+    algorithmInputs: { performance: admitted[0]?.assessment.facts?.algorithmInputs.performance ?? null,
+      performanceKind: "catalog_algorithm_input", afterSales: readiness.algorithmBasis.afterSales },
+    specs, variant: { storage: specs["phone.storage"] ?? null, color: specs["phone.color"] ?? null,
+      region: specs["phone.region"] ?? null, condition: specs["phone.condition"] ?? null },
+    provenance: { status, demonstration: provenances.some((p) => p.demonstration), offerKinds: [...new Set(provenances.map((p) => p.kind))].sort() },
+    offers, lowestPrice: prices.length ? Math.min(...prices) : null,
   };
 }
 
 export function fallbackInsight(facts: ProductFacts): ProductInsight {
+  if (facts.admission?.eligible === false) return {
+    verdict: "AI 购买建议暂不可用", pros: [], cons: [], suitableFor: [], notSuitableFor: [],
+    buyingAdvice: "当前事实未通过资格或完整度检查，请先核对商品规格与报价信息。",
+  };
   const valueSummary = facts.valueScore === null
     ? "当前事实不足以形成程序评分"
     : facts.valueScore >= 80 ? "综合性价比较高" : "建议结合预算谨慎比较";
@@ -171,7 +158,7 @@ export function fallbackInsight(facts: ProductFacts): ProductInsight {
 
   return {
     verdict: `${valueSummary}。`,
-    pros: [`当前可比较 ${facts.offers.length} 个平台报价`, priceSummary],
+    pros: [`当前可比较 ${facts.offers.filter((offer) => offer.readiness.price && offer.price !== null).length} 条已收录报价`, priceSummary],
     cons: ["分析仅基于当前已知商品信息"],
     suitableFor: ["希望比较现有平台报价的用户"],
     notSuitableFor: ["需要未提供参数或实时促销信息的用户"],
@@ -275,6 +262,8 @@ export async function getProductInsight(
   dependencies: ProductInsightDependencies = {},
 ): Promise<ProductInsight> {
   const facts = buildProductFacts(product, variant);
+  // Admission is checked before even constructing the default repository.
+  if (!facts.admission?.eligible) return fallbackInsight(facts);
   const factsHash = hashProductFacts(facts);
   const cacheKey = { productId: product.id, variantId: variant.id, factsHash };
   let cache = dependencies.cache;

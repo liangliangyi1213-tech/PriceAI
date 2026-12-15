@@ -50,9 +50,9 @@
 
 | ID / 能力范围 | 状态 | 实际入口和已核读行为 / 测试证据 | C/O/R/D/P | 剩余风险与下一步 |
 | SCORE-01 手机公式/readiness | completed | `scoring/value-score.ts`保持既有公式；readiness拒绝不可信/缺失事实；after-sales=90标为算法基准；readiness/value-score测试 | ✓/✓/—/?/? | 当前演示Score可用，不是平台真实评分；价格基准和performance不能直接跨类目 |
-| SCORE-02 全品类评分适用策略 | partial | K4-C1消费者Score入口经catalog-score.ts委托K2-C；搜索/首页、Compare、详情、手机榜单已接线，null评分有详情AI交付保护 | ✓/✓/—/—/— | 仅手机；K4-C2完整AI准入未接线，其他品类无策略；Windows构建用户确认成功，部署未验证 |
-| AI-01 已准入Offer事实/缓存 | completed | `ai/product-insight.ts`逐字段构建facts，`facts-hash.ts`含provenance/readiness；cache upsert bounded网络重试；facts/cache测试 | ✓/✓/H/?/? | 完成事实来源边界；没有本轮真实模型/当前远程缓存验证 |
-| AI-02 通用属性与购买建议质量 | partial | K2-C ai/attribute-facts.ts离线语义快照复用属性/来源/价格准入；旧ProductFacts与缓存字节兼容 | ✓/✓/?/?/? | 新快照未接入生成/缓存/页面；仍只支持手机描述性属性，不推断合身/功效/健康或供应端SKU |
+| SCORE-02 全品类评分适用策略 | partial | K4-C1消费者Score及K4-C2 AI facts均委托catalog-score.ts/K2-C，详情null评分保护保留 | ✓/✓/—/—/— | 仅手机；其他品类无策略，当前K4-C2构建/部署待验证 |
+| AI-01 已准入Offer事实/缓存 | completed | K4-C2正式buildProductFacts复用K2-C及K2-B aiPriceFact，v2准入快照/hash、cache前gate；原bounded upsert不变 | ✓/✓/H/?/? | v2一次性新键，不回退旧键；Windows构建用户已确认，无真实模型/生产缓存验证 |
+| AI-02 通用属性与购买建议质量 | partial | K4-C2已将K2-C属性快照接入正式AI输入及缓存；仅手机规范属性 | ✓/✓/?/?/? | 非手机仍未启用；无真实模型质量/浏览器验收，不能推断合身/功效/健康或供应端SKU |
 | HIST-01 价格历史来源表达 | completed | history mapper保留source，presentation区分demo/同步/unknown；history相关测试 | ✓/✓/H/?/? | 图表有实现不代表存在真实历史序列；不同价格条件序列未来应隔离 |
 | SYNC-01 Trust Gate / writer | completed | plan检查平台、来源、SKU/结构化Variant和链接；writer区分mock/platform_sync与null；catalog-sync测试 | ✓/✓/H/?/? | gate是已有防线；不是所有未来来源的完整SKU授权证明 |
 | SYNC-02 真实平台正式Offer供给 | blocked | PDD product_only/preview边界，淘宝product_only，JD unavailable；runner拒绝不具备写入能力的来源 | ✓/✓/?/—/— | 不启动正式同步任务；dry-run仍可能写run审计，不等于零DB操作 |
@@ -219,3 +219,15 @@ SCORE-02 / AI-02 仍为 partial：本轮完成纯 TypeScript 品类适用性与�
 - 旧buildProductFacts与cache底层未改，所以原冲突特征测试仍能复现服务级95分；消费者详情页在Score=null时现已拒绝进入这条路径。这不等于K4-C2完成：仍未对Score可用时全部AI价格/属性事实逐字段重新准入，未比较任意旧生成文本与新事实，非null分数/事实变化的一致性和语义hash接线需独立验收。
 - 本轮修复涉及详情页、一个新增测试文件与能力矩阵；加既有未提交K4-C1文件共9个。定向Score/AI/cache/详情145项通过，全量1286 passed / 1 skipped，lint/typecheck/diff与敏感模式检查通过；.env.local未跟踪，无生产、Storage或真实平台请求。无评分公式、Provenance、SKU Evidence、数据库或缓存架构改动。
 - Codex标准Build曾在沙箱内外遇到既有Turbopack globals.css子进程连接前exit 0 / Failed to write app endpoint /page，未改构建配置；用户本轮已明确确认当前最新K4-C1代码在Windows标准npm.cmd run build完整成功，本次采用该人工构建证据，最终收尾未再修改运行代码。全量1286 passed / 1 skipped、lint/typecheck/diff与敏感信息检查再次通过；范围恰为9个K4-C1文件。目标null-Score交付阻塞通过离线修复验收；不代表完整K4-C2 AI准入已接线，K4-B浏览器待办仍未验证。未访问生产/Storage/真实平台，不自行启动K4-C2。
+
+
+## K4-C2 正式AI事实与缓存接线最终审查（2026-12-15）
+
+- 正式getProductInsight→buildProductFacts复用K2-C buildCategoryAttributeFacts/observeCatalogAttributes，价格独立读K2-B uses.aiPriceFact，评分复用scoreCatalogVariant；不修改原K2-B/K2-C/Provenance/Indicator/Evidence。Product中的规范Variant为权威目标，Offer归属、属性版本/scope/完整度/冲突由原契约检查，不接受live listing或title-only作为确权。
+- getProductInsight在初始化默认Repository和查缓存前验证当前facts：正式Score、准入属性及AI价格均具备资格才能交付推荐；否则中性不可用，不读写cache、不生成。fallback也执行同一admission。K4-C1详情页Score短路原样保留；Score有效不替代AI用途。缺字段保留null，算法售后90仍非平台事实。
+- ProductFacts新增admission v2，包含Product/Variant/category、规范Offer IDs、属性契约版本、来源及逐字段readiness/assessment。仅投影已准入手机型号/容量/颜色/地区/成色，任意product.specs文本和provider indicators不进入AI。安全纠正：自由文本芯片等尚无属性准入定义的参数不再传入，建议可能更保守；无合格事实时不可用，不保证旧自然语言输出逐字相同。
+- 显式缓存兼容取舍：旧facts/hash缺少本轮版本与用途证据，正式v2键一次性变化，不回退查询旧键、不删旧行、不批量清空。原Repository/unique/upsert/bounded retry不改；相同v2语义后续可命中。无admission的手工历史facts仍可用原序列化工具，不表示正式服务会回退其旧键。
+- 重要身份/价格/属性/来源/readiness变化失效；v2 hash规范化Offer顺序，K2-C规范数量小数与属性顺序，spec显示标签不参与。Product.name仍是型号身份。内部Offer ID变化有意影响key。测试证明旧key留存但不被查、首次miss后可复用、来源撤销后拒绝查缓存；不让缓存shape校验替代当前资格。
+- RED首轮9项失败后实现，新增16项正式接线/缓存测试。更新旧95分阻塞用例为服务层拒绝，旧哈希断言明确区分legacy serializer与v2键。AI/Score/详情定向111项，全量1302 passed / 1 skipped（显式本地镜像集成测试），lint/typecheck/diff通过。正常核心价格、Score、规格与demo来源回归通过；未调用真实AI或电商API，不宣称模型文本质量已验收。
+- Codex标准Turbopack build曾在沙箱内外遇到既有globals.css子进程连接前exit 0 / Failed to write app endpoint /page，未修改配置；用户于本轮明确确认针对当前K4-C2八个文件的最新Windows标准npm.cmd run build完整成功，本次采用该人工构建证据。最终审查不再修改运行代码，重新执行定向111项、全量1302 passed / 1 skipped、lint/typecheck/diff和安全检查，均通过。
+- 必须独立区分：代码/离线测试通过、Windows Build用户确认通过；真实AI生成质量尚未验证、生产缓存兼容尚未验证、K4-B浏览器验收尚未完成、部署状态未核验。正常输入安全不等于模型购买建议质量不变，v2一次性缓存miss可能增加部署后生成次数。共8个相关文件；无migration/生产/Storage操作，未读取.env.local内容，不自行启动K4-D。
