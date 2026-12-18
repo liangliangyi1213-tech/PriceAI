@@ -1,5 +1,13 @@
 # 能力与证据总表
 
+## K4-E2 搜索与Compare URL操作连续性（2026-12-18）
+
+- 修复Compare返回搜索添加商品时丢失选择、搜索提交/排序/筛选/品类切换丢失显式规格、开始对比链接仅携带商品列表、搜索移除商品遗留规格参数的断点。沿用compare/products与variant.<slug> URL契约，无全局状态或新增价格选择策略；显式选择继续由原buildCompareProducts验证归属，新增商品使用原确定性默认，删除只清理自身规格。
+- compareVariantContext/appendCompareVariants仅传输所选商品参数；重复Variant参数转为显式空值以保持无效状态，未知/跨Product规格不被修复成默认有效价格。ProductSearchQuery新增compareVariants仅作URL展示上下文，搜索匹配、排序、Score/AI不消费它作为事实或规格授权。
+- RED复现返回搜索断点后修复，新增往返/重复商品/非法及跨Product规格测试；全量1337 passed / 1 skipped，lint/typecheck/diff及安全检查通过。K4-B价格准入、SKU/Provenance/Score/AI/Sync策略不改，PDD/淘宝参考价不进入Compare，无migration/生产DB/Storage/真实API操作，不读取.env.local内容。
+- 浏览器验收仍blocked：仓库现有dev/live-offers-preview只隔离报价卡，尚无覆盖正式Compare与搜索往返的安全隔离浏览器环境；正式路由依赖Catalog/可选平台，未通过访问生产依赖来验收。1280px/390px、实际点击/刷新/前进后退/触控滚动/遮挡和溢出均未验证，离线URL与静态渲染测试不代表浏览器PASS，也不关闭K4-B待办。
+- Codex标准Build此前在沙箱内外均遇到既有Turbopack globals.css子进程连接前exit 0 / Failed to write app endpoint /page，未修改配置；最终收尾用户本轮明确确认最新K4-E2代码在Windows标准npm.cmd run build完整成功，采用该人工构建证据。最终复核范围仅11个相关文件，Compare定向33项、全量1337 passed / 1 skipped、lint/typecheck/diff及敏感信息检查通过；运行代码未再修改，.env.local未跟踪。状态为代码与离线回归完成、Windows Build用户确认通过、真实浏览器验收仍待完成，不启动K4-E3。K4-E3可复用variant.<slug>、显式无效值保留及既有归属验证，但本轮未实现详情页规格连续性。
+
 ## K4-E1 首页信息可信度局部优化（2026-12-15）
 
 - 仅调整首页推荐/今日关注、分类入口及推荐文案，不改首页结构、商品图片、搜索入口、购物发现、排序及去重。复用searchCatalog现有selectedVariantId/lowestOffer/valueScore；getHomeProductDetails只呈现同Product目标Variant的报价及既有分数，不另选低价规格、不重算Score，无合格报价保留商品并显示中性状态。

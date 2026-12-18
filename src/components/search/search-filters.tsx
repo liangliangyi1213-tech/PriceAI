@@ -58,10 +58,11 @@ function FilterForm({ brands, searchQuery, compareSlugs, facets }: SearchFilters
       {searchQuery.category && <input name="category" type="hidden" value={searchQuery.category} />}
       <input name="sort" type="hidden" value={searchQuery.sort} />
       {compareSlugs?.map((slug) => <input key={slug} name="compare" type="hidden" value={slug} />)}
+      {compareSlugs?.filter((slug) => Object.hasOwn(searchQuery.compareVariants ?? {}, slug)).map((slug) => <input key={`variant.${slug}`} name={`variant.${slug}`} type="hidden" value={searchQuery.compareVariants![slug]} />)}
       <FilterFields brands={brands} facets={facets} searchQuery={searchQuery} />
       <div className="flex gap-3">
         <button className="min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700" type="submit">应用筛选</button>
-        <Link className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100" href={searchHref({ query: searchQuery.query, category: searchQuery.category, sort: "relevance" }, compareSlugs)}>清除筛选</Link>
+        <Link className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100" href={searchHref({ query: searchQuery.query, category: searchQuery.category, sort: "relevance", compareVariants: searchQuery.compareVariants }, compareSlugs)}>清除筛选</Link>
       </div>
     </form>
   );

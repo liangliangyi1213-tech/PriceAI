@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { getProducts } from "@/lib/catalog/repository";
 import { buildCompareProducts } from "@/lib/compare/compare-products";
-import { parseCompareQuery } from "@/lib/compare/query";
+import { appendCompareVariants, parseCompareQuery } from "@/lib/compare/query";
 
 type CompareSearchParams = {
   products?: string | string[];
@@ -21,6 +21,10 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
     .map((slug) => [slug, typeof params[`variant.${slug}`] === "string" ? params[`variant.${slug}`] as string : ""]));
   const catalog = await getProducts();
   const comparedProducts = buildCompareProducts(catalog, requestedSlugs, selection);
+  const addParams = new URLSearchParams();
+  comparedProducts.forEach((row) => addParams.append("compare", row.slug));
+  appendCompareVariants(addParams, comparedProducts.map((row) => row.slug), selection);
+  const addHref = `/search?${addParams}`;
 
   return (
     <>
@@ -29,7 +33,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
         <p className="text-sm font-semibold text-blue-700">PriceAI</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">商品对比</h1>
         <p className="mt-2 text-slate-600">把价格、商品信息和评分放在一起看。仅展示已收录数据，购买前请核对商品规格。</p>
-        <p className="mt-2 text-sm text-slate-500">默认选择按规格标识排序的首个规格，不按低价切换。修改规格后点击更新；选择保存在当前链接中，重新从搜索加入时使用默认规格。</p>
+        <p className="mt-2 text-sm text-slate-500">默认选择按规格标识排序的首个规格，不按低价切换。修改规格后点击更新；使用下方入口继续添加商品，将保留已有商品与规格选择。</p>
         <div className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2">
           {comparedProducts.map((row) => {
             const product = catalog.find((p) => p.slug === row.slug)!;
@@ -54,7 +58,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
             </section>;
           })}
         </div>
-        <Link className="mt-3 inline-block py-2 text-sm text-blue-700" href="/search">返回搜索添加商品（最多4款）</Link>
+        <Link className="mt-3 inline-block py-2 text-sm text-blue-700" href={addHref}>返回搜索添加商品（最多4款）</Link>
 
         {comparedProducts.length >= 2 ? (
           <section aria-label="商品对比表格" className="mt-8">
@@ -64,7 +68,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
           <section className="mt-8 rounded-2xl border border-dashed border-slate-300 p-8 text-center">
             <h2 className="text-lg font-semibold text-slate-950">请选择至少 2 款有效商品进行对比</h2>
             <p className="mt-2 text-sm text-slate-600">可在搜索结果中加入 2 至 4 款商品，再开始对比。</p>
-            <Link className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700" href="/search">返回搜索商品</Link>
+            <Link className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700" href={addHref}>返回搜索商品</Link>
           </section>
         )}
       </main>

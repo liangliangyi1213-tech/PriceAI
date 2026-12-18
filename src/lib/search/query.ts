@@ -10,6 +10,8 @@ export const productSearchSorts = [
 export type ProductSearchSort = (typeof productSearchSorts)[number];
 
 export type ProductSearchQuery = {
+  /** URL-only Compare context; never a search or price selection input. */
+  compareVariants?: Record<string, string>;
   query?: string;
   category?: SearchCategoryId;
   brands?: string[];
@@ -59,6 +61,8 @@ export function parseProductSearchQuery(params: SearchParamRecord): ProductSearc
   const maxPrice = parseNonNegativeNumber(params.maxPrice);
   const parsedScore = parseNonNegativeNumber(params.minScore);
   const result: ProductSearchQuery = { sort: parseSort(params.sort) };
+  const variants = compareVariantContext(parseCompareQuery(params.compare), params);
+  if (Object.keys(variants).length) result.compareVariants = variants;
   const normalizedQuery = query === undefined ? undefined : normalizedWhitespace(query);
 
   if (normalizedQuery) result.query = normalizedQuery;
@@ -73,3 +77,4 @@ export function parseProductSearchQuery(params: SearchParamRecord): ProductSearc
   return result;
 }
 import { getSearchCategory, type SearchCategoryId } from "./category-context";
+import { compareVariantContext, parseCompareQuery } from "@/lib/compare/query";

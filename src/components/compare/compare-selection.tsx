@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { parseCompareQuery } from "@/lib/compare/query";
+import { appendCompareVariants, parseCompareQuery } from "@/lib/compare/query";
 import { toggleCompareSelection } from "@/lib/compare/selection";
 
 type CompareProductOption = {
@@ -25,6 +25,7 @@ function replaceCompareSelection(
 ) {
   const nextParams = new URLSearchParams(searchParams.toString());
   nextParams.delete("compare");
+  for (const key of [...nextParams.keys()]) if (key.startsWith("variant.") && !selectedSlugs.includes(key.slice(8))) nextParams.delete(key);
   if (selectedSlugs.length) nextParams.set("compare", selectedSlugs.join(","));
   const nextQuery = nextParams.toString();
 
@@ -78,7 +79,12 @@ export function CompareBar({ productOptions }: { productOptions: CompareProductO
 
   if (!selectedProducts.length) return null;
 
-  const compareHref = `/compare?products=${encodeURIComponent(selectedSlugs.join(","))}`;
+  const compareParams = new URLSearchParams({ products: selectedSlugs.join(",") });
+  for (const slug of selectedSlugs) {
+    const values = searchParams.getAll(`variant.${slug}`);
+    if (values.length) appendCompareVariants(compareParams, [slug], { [slug]: values.length === 1 ? values[0] : "" });
+  }
+  const compareHref = `/compare?${compareParams}`;
 
   return (
     <section aria-label="商品对比栏" className="mt-6 rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-5">

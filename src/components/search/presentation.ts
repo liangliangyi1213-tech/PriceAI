@@ -5,6 +5,7 @@ import type { ProductSearchRow } from "@/lib/search/products";
 import type { Offer } from "@/types/catalog";
 import { canUseOfferForCompare } from "@/lib/catalog/provenance";
 import { platformIndicatorDisplayLabel } from "@/lib/platforms/indicator-policy";
+import { appendCompareVariants } from "@/lib/compare/query";
 export {
   catalogOfferSourceDisclosure,
   catalogOfferSourceLabel,
@@ -23,6 +24,7 @@ export function searchHref(query: ProductSearchQuery, compare: string[] = [], ch
   if (next.minScore !== undefined) params.set("minScore", String(next.minScore));
   params.set("sort", next.sort);
   compare.forEach((slug) => params.append("compare", slug));
+  appendCompareVariants(params, compare, next.compareVariants);
   return `/search?${params.toString()}`;
 }
 

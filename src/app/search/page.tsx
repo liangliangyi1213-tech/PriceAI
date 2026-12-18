@@ -37,6 +37,7 @@ function supportsSort(sort: ProductSearchSort, context: SearchContext): boolean 
 function queryForContext(query: ProductSearchQuery, context: SearchContext): ProductSearchQuery {
   return {
     ...(query.query ? { query: query.query } : {}),
+    ...(query.compareVariants ? { compareVariants: query.compareVariants } : {}),
     ...(query.category ? { category: query.category } : {}),
     ...(context.facets.brands && query.brands ? { brands: query.brands } : {}),
     ...(context.facets.price && query.minPrice !== undefined ? { minPrice: query.minPrice } : {}),
@@ -91,15 +92,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const productOptions = products.map((product) => ({ slug: product.slug, name: product.name }));
   const compareSlugs = parseCompareQuery(currentSearchParams.compare).filter((slug) => products.some((product) => product.slug === slug));
   const contextualCategory = searchQuery.category ?? searchContext.id;
-  const resetHref = searchHref({ query: searchQuery.query, category: contextualCategory, sort: "relevance" }, compareSlugs);
-  const allHref = searchHref({ category: "all", sort: "relevance" }, compareSlugs);
-  const allCategoryHref = searchHref({ query: searchQuery.query, category: "all", sort: "relevance" }, compareSlugs);
+  const resetHref = searchHref({ query: searchQuery.query, category: contextualCategory, sort: "relevance", compareVariants: searchQuery.compareVariants }, compareSlugs);
+  const allHref = searchHref({ category: "all", sort: "relevance", compareVariants: searchQuery.compareVariants }, compareSlugs);
+  const allCategoryHref = searchHref({ query: searchQuery.query, category: "all", sort: "relevance", compareVariants: searchQuery.compareVariants }, compareSlugs);
   const hasFilters = Object.values(searchContext.facets).some(Boolean);
 
   return (
     <>
       <SiteHeader />
-      <ResultsSearch compareSlugs={compareSlugs} query={searchQuery.query} />
+      <ResultsSearch compareVariants={searchQuery.compareVariants} compareSlugs={compareSlugs} query={searchQuery.query} />
       <main className="page-shell min-h-screen pb-12 pt-3">
         <h1 className="flex flex-wrap items-baseline gap-x-2 text-lg font-bold leading-7 tracking-tight text-slate-950 [overflow-wrap:anywhere] sm:text-xl">{searchQuery.query ?? "全部商品"}<span className="text-sm font-normal text-slate-500">· {rows.length} 件商品</span></h1>
         <nav aria-label="已收录品类" className="mt-2 flex flex-wrap items-center gap-2">
@@ -112,7 +113,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
           {categoryOptions.map((category) => searchContext.id === category.id ? (
             <span aria-current="page" className="inline-flex min-h-9 items-center rounded-full border border-blue-200 bg-blue-50 px-4 text-xs font-semibold text-blue-700" key={category.id}>{category.label}</span>
           ) : (
-            <Link className="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-medium text-slate-600 hover:border-blue-300 hover:text-blue-700" href={searchHref({ query: searchQuery.query, category: category.id, sort: "relevance" }, compareSlugs)} key={category.id}>{category.label}</Link>
+            <Link className="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-white px-4 text-xs font-medium text-slate-600 hover:border-blue-300 hover:text-blue-700" href={searchHref({ query: searchQuery.query, category: category.id, sort: "relevance", compareVariants: searchQuery.compareVariants }, compareSlugs)} key={category.id}>{category.label}</Link>
           ))}
         </nav>
         <CompareBar productOptions={productOptions} />

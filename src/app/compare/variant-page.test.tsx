@@ -7,6 +7,11 @@ vi.mock("@/components/layout/site-header", () => ({ SiteHeader: () => null }));
 vi.mock("@/components/layout/site-footer", () => ({ SiteFooter: () => null }));
 import Page from "./page";
 describe("Compare URL-backed Variant forms", () => {
+  it("returns to search with selected products and explicit Variant intact", async () => {
+    const p = phones[0];
+    const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ products: p.slug, [`variant.${p.slug}`]: p.variants[1].id }) }));
+    expect(html).toContain(`/search?compare=${p.slug}&amp;variant.${p.slug}=${encodeURIComponent(p.variants[1].id)}`);
+  });
   it("restores explicit URL choices, shows defaults, and preserves other choices in GET forms", async () => {
     const p = phones[0], other = phones[2];
     const params = { products: `${p.slug},${other.slug}`, [`variant.${p.slug}`]: p.variants[1].id };
