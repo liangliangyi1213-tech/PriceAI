@@ -111,7 +111,7 @@ describe("home recommendation and discovery sections", () => {
         expect(html).toContain("演示数据，非实时平台价格");
         expect(html).toContain("评分含演示数据，仅供参考");
       } else if (source === "catalog") {
-        expect(html).toContain("Catalog 已收录记录，非实时平台价格");
+        expect(html).toContain("已收录记录，非实时平台价格");
         expect(html).not.toContain("演示数据");
       } else if (source === "platform_sync") {
         expect(html).toContain("平台同步记录，非实时平台价格");

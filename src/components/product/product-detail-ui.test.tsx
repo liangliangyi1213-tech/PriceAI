@@ -15,7 +15,7 @@ describe("product detail decision center", () => {
   it("puts the current buying decision in the hero without inventing a purchase link", () => {
     const html = renderToStaticMarkup(<ProductDecisionHero product={product} score={scoreVariant(variant).total} variant={variant} />);
     expect(html).toMatch(/Apple[\s\S]*iPhone 16 Pro[\s\S]*256GB[\s\S]*¥7,599[\s\S]*购买参考[\s\S]*第二低报价低 ¥200[\s\S]*PriceAI 评分：68[\s\S]*表现一般[\s\S]*演示数据中最低报价[\s\S]*拼多多/);
-    expect(html).toContain("评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。");
+    expect(html).toContain("评分包含演示报价，仅供参考，不代表实时购买结论。");
     expect(html).toContain('href="#platform-offers"');
     expect(html).not.toContain("立即购买");
   });
@@ -64,7 +64,7 @@ describe("product detail decision center", () => {
 
   it("shows only reliable offer links and keeps existing offer facts", () => {
     const html = renderToStaticMarkup(<PlatformOffers offers={variant.offers} />);
-    expect(html).toMatch(/Catalog 已收录报价[\s\S]*拼多多[\s\S]*已收录最低[\s\S]*¥7,599/);
+    expect(html).toMatch(/已收录报价[\s\S]*拼多多[\s\S]*已收录最低[\s\S]*¥7,599/);
     expect(html).toContain("平台评分 4.6");
     expect(html).toContain("销量 41,000");
     expect((html.match(/演示数据，非实时平台价格/g) ?? []).length).toBe(3);
@@ -99,7 +99,7 @@ describe("product detail decision center", () => {
     };
     const html = renderToStaticMarkup(<PlatformOffers offers={[unknown, ...variant.offers]} />);
 
-    expect(html).toMatch(/来源待确认[\s\S]*来源未确认的 Catalog 记录/);
+    expect(html).toMatch(/来源待确认[\s\S]*来源未确认的已收录记录/);
     expect(html).not.toMatch(/来源待确认[\s\S]{0,300}已收录最低/);
     expect(html).toMatch(/拼多多[\s\S]{0,300}已收录最低/);
   });

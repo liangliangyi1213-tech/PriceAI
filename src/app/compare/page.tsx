@@ -53,12 +53,12 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
                 </select>
                 <button className="min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white" type="submit">更新比较规格</button>
               </form>
-              {row.lowestPrice === null ? <p className="mt-2 text-sm text-slate-600">当前规格暂无合格 Catalog 报价，不借用其他规格价格。</p> : null}
-              <Link className="mt-2 inline-block py-2 text-sm text-slate-600" href={`/compare?${remove}`}>移除此商品</Link>
+              {row.lowestPrice === null ? <p className="mt-2 text-sm text-slate-600">当前规格暂无合格 已收录报价，不借用其他规格价格。</p> : null}
+              <Link className="mt-2 inline-flex min-h-11 items-center px-2 text-sm text-slate-600" href={`/compare?${remove}`}>移除此商品</Link>
             </section>;
           })}
         </div>
-        <Link className="mt-3 inline-block py-2 text-sm text-blue-700" href={addHref}>返回搜索添加商品（最多4款）</Link>
+        <Link className="mt-3 inline-flex min-h-11 items-center text-sm text-blue-700" href={addHref}>返回搜索添加商品（最多4款）</Link>
 
         {comparedProducts.length >= 2 ? (
           <section aria-label="商品对比表格" className="mt-8">

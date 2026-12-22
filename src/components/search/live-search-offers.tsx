@@ -23,7 +23,7 @@ export function LiveSearchOffers({
 }) {
   const messages = [liveSourceStatusText("拼多多", pinduoduoStatus), liveSourceStatusText("淘宝", taobaoStatus)].filter(Boolean);
   if (!pinduoduoOffers.length && !taobaoOffers.length && !messages.length) return attempted
-    ? <p className="min-w-0 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-500">暂未获取到匹配的平台参考报价，可能暂无匹配或平台暂不可用；不影响上方 Catalog 已收录报价。</p>
+    ? <p className="min-w-0 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-500">暂未获取到匹配的平台参考报价，可能暂无匹配或平台暂不可用；不影响上方 已收录报价。</p>
     : null;
 
   return (
@@ -33,7 +33,7 @@ export function LiveSearchOffers({
         <p className="text-xs text-slate-500">平台实时数据；是否可比取决于规格证据</p>
       </div>
       <div className="grid min-w-0 gap-5">
-        {messages.map((message) => <p className="text-xs leading-5 text-slate-500" key={message}>{message}；不影响 Catalog 已收录报价。</p>)}
+        {messages.map((message) => <p className="text-xs leading-5 text-slate-500" key={message}>{message}；不影响 已收录报价。</p>)}
         <LivePinduoduoOffers offers={pinduoduoOffers} product={product} />
         <LiveTaobaoOffers offers={taobaoOffers} productName={product.name} />
       </div>

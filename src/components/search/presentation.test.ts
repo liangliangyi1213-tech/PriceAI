@@ -50,8 +50,8 @@ describe("search presentation", () => {
 
     expect(presentation.catalogOfferSourceLabel(demo)).toBe("演示数据，非实时平台价格");
     expect(presentation.catalogOfferSourceLabel(platformSync)).toBe("平台同步记录，非实时平台价格");
-    expect(presentation.catalogOfferSourceDisclosure([demo, platformSync])).toBe("包含不同来源的 Catalog 记录，非实时平台价格");
-    expect(presentation.catalogScoreSourceDisclosure([demo, platformSync])).toBe("评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。售后项使用 PriceAI 统一算法基准，不代表平台售后承诺。");
+    expect(presentation.catalogOfferSourceDisclosure([demo, platformSync])).toBe("包含不同来源的已收录记录，非实时平台价格");
+    expect(presentation.catalogScoreSourceDisclosure([demo, platformSync])).toBe("评分包含演示报价，仅供参考，不代表实时购买结论。售后项使用 PriceAI 统一算法基准，不代表平台售后承诺。");
     expect(presentation.catalogScoreSourceDisclosure([platformSync])).toBe("报价来源或事实完整度不足，暂不形成 PriceAI 评分。售后项使用 PriceAI 统一算法基准，不代表平台售后承诺。");
   });
 
@@ -89,22 +89,22 @@ describe("search presentation", () => {
 
   it("bases the opinion on the next-lowest same-variant platform, not the highest", () => {
     const row = searchCatalog([phones[0]], { sort: "relevance" })[0];
-    expect(presentation.purchaseOpinion(row)).toBe("Catalog 同规格最低报价比第二低报价低 ¥200，可以优先比较。");
+    expect(presentation.purchaseOpinion(row)).toBe("已收录的同规格最低报价比第二低报价低 ¥200，可以优先比较。");
   });
   it("does not claim all platforms have equal prices when only the two cheapest tie", () => {
     const product = structuredClone(phones[0]);
     product.variants[0].offers[1].price = 7599;
     expect(presentation.purchaseOpinion(searchCatalog([product], { sort: "relevance" })[0]))
-      .toBe("Catalog 中多个平台标识同为最低报价，建议核对服务与购买条件。");
+      .toBe("已收录报价中多个报价平台同为最低报价，建议核对服务与购买条件。");
   });
   it("does not invent a price advantage from one platform or missing data", () => {
     const product = structuredClone(phones[0]);
     product.variants = [{ ...product.variants[0], offers: [product.variants[0].offers[0]] }];
     expect(presentation.purchaseOpinion(searchCatalog([product], { sort: "relevance" })[0]))
-      .toBe("当前仅有 1 个 Catalog 已收录可比报价，无法计算与第二低价的差额。");
+      .toBe("当前仅有 1 个 已收录可比报价，无法计算与第二低价的差额。");
     product.variants = [];
     expect(presentation.purchaseOpinion(searchCatalog([product], { sort: "relevance" })[0]))
-      .toBe("当前没有足够的 Catalog 已收录可比报价，暂不作购买判断。");
+      .toBe("当前没有足够的已收录可比报价，暂不作购买判断。");
   });
   it("keeps an unknown offer visible but excludes it from search-card purchase comparison", () => {
     const product = structuredClone(phones[0]);
@@ -119,7 +119,7 @@ describe("search presentation", () => {
 
     expect(presentation.productCardDetails(row).offers.map((offer) => offer.id)).toContain("unknown-cheapest");
     expect(row.lowestOffer?.id).not.toBe("unknown-cheapest");
-    expect(presentation.purchaseOpinion(row)).toBe("Catalog 同规格最低报价比第二低报价低 ¥200，可以优先比较。");
+    expect(presentation.purchaseOpinion(row)).toBe("已收录的同规格最低报价比第二低报价低 ¥200，可以优先比较。");
   });
 
   it("does not compare an unknown offer when it leaves only one comparable Catalog quote", () => {
@@ -130,7 +130,7 @@ describe("search presentation", () => {
     ];
 
     expect(presentation.purchaseOpinion(searchCatalog([product], { sort: "relevance" })[0]))
-      .toBe("当前仅有 1 个 Catalog 已收录可比报价，无法计算与第二低价的差额。");
+      .toBe("当前仅有 1 个 已收录可比报价，无法计算与第二低价的差额。");
   });
 
   it("uses real-time wording only for explicit live provenance", () => {

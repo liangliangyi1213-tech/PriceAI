@@ -82,8 +82,8 @@ describe("product card presentation", () => {
 
     expect(html).not.toContain("实时淘宝报价");
     expect(html).not.toContain("Xiaomi 小米15 5G 全新手机");
-    expect(html).toContain("最低 Catalog 已收录报价");
-    expect(html).toContain("同规格 Catalog 已收录报价");
+    expect(html).toContain("最低已收录报价");
+    expect(html).toContain("同规格已收录报价");
     expect(html).toContain("演示数据，非实时平台价格");
     expect(html).not.toContain("正式平台报价");
   });
@@ -107,7 +107,7 @@ describe("product card presentation", () => {
 
     expect(html).toContain("同规格实时最低价（规格已确认）");
     expect(html).toContain("¥6,999");
-    expect(html).toContain("Catalog 已收录报价中，同规格最低报价比第二低报价低 ¥200");
+    expect(html).toContain("已收录报价中，同规格最低报价比第二低报价低 ¥200");
     expect(html).not.toContain("参与评分的平台报价");
     expect(html).toContain("此参考不含实时拼多多报价");
   });
@@ -133,7 +133,7 @@ describe("product card presentation", () => {
     expect(withLive).not.toContain("javascript:alert(1)");
     expect(withLive).not.toMatch(/优惠信息|销量|品牌好店/);
     expect(withoutLive).not.toContain("实时拼多多报价");
-    expect(withoutLive).toContain("最低 Catalog 已收录报价");
+    expect(withoutLive).toContain("最低已收录报价");
   });
 
   it("keeps an unknown live SKU separate from the persisted headline price", async () => {
@@ -146,7 +146,7 @@ describe("product card presentation", () => {
     )[0]} />);
 
     expect(html).toContain("¥7,599");
-    expect(html).toContain("最低 Catalog 已收录报价");
+    expect(html).toContain("最低已收录报价");
     expect(html).not.toContain("¥9.9");
     expect(html).not.toContain("当前同规格可比最低价");
   });
@@ -196,14 +196,14 @@ describe("product card presentation", () => {
     expect(html).toContain(`PriceAI 评分：${row.valueScore}`);
     expect(html).toContain("256GB");
     expect(html).toContain("购买参考");
-    expect(html.indexOf("购买参考")).toBeLessThan(html.indexOf("同规格 Catalog 已收录报价"));
+    expect(html.indexOf("购买参考")).toBeLessThan(html.indexOf("同规格已收录报价"));
     expect(html).not.toContain("PriceAI 观点");
     expect(html).not.toContain("商品摘要");
     expect(html).toContain(`/products/apple-iphone-16-pro?viewVariant=${encodeURIComponent(row.selectedVariantId!)}#price-history-heading`);
     expect(html).toContain("查看当前规格历史价格");
-    expect(html).toContain("最低 Catalog 已收录报价");
+    expect(html).toContain("最低已收录报价");
     expect(html).toContain("演示数据，非实时平台价格");
-    expect(html).toContain("评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。");
+    expect(html).toContain("评分包含演示报价，仅供参考，不代表实时购买结论。");
     expect((html.match(/演示数据，非实时平台价格/g) ?? []).length).toBeGreaterThanOrEqual(3);
     expect(html).toContain('aria-label="iPhone 16 Pro 标准商品决策卡"');
     expect(html).not.toMatch(/历史最低价|折扣|已售|AI 推荐/);
@@ -331,7 +331,7 @@ describe("live Taobao offer presentation", () => {
     const { LiveSearchOffers } = await import("./live-search-offers");
     const html = renderToStaticMarkup(<LiveSearchOffers attempted product={phones[0]} pinduoduoOffers={[]} taobaoOffers={[]} />);
     expect(html).toContain("暂未获取到匹配的平台参考报价");
-    expect(html).toContain("不影响上方 Catalog 已收录报价");
+    expect(html).toContain("不影响上方 已收录报价");
   });
 
   it("labels a PDD group price with its condition instead of an unconditional price", async () => {

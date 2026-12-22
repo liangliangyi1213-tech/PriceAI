@@ -212,7 +212,7 @@ describe("search page live Pinduoduo integration", () => {
   it("explains that Catalog quotes and product-level live references have different comparability", async () => {
     const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ q: "iPhone 16 Pro" }) }));
 
-    expect(html).toContain("Catalog 已收录报价按明确规格比较");
+    expect(html).toContain("已收录报价按明确规格比较");
     expect(html).toContain("商品级参考价不代表同规格报价");
   });
 

@@ -13,7 +13,7 @@ import { appendCompareVariants } from "@/lib/compare/query";
 
 function OfferRow({ offer, lowestId }: { offer: Offer; lowestId?: string }) {
   const isLowest = offer.id === lowestId;
-  return <li className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 rounded-lg px-2.5 py-2 text-sm ${isLowest ? "bg-blue-50 text-blue-800" : "bg-slate-50 text-slate-600"}`}><span className="min-w-0 truncate font-medium">{offer.platform}</span><span className={`shrink-0 tabular-nums ${isLowest ? "font-bold text-blue-700" : "font-semibold text-slate-700"}`}>{formatPrice(offer.price)}</span><span className="col-span-2 text-[10px] leading-4 text-slate-500">{catalogOfferSourceLabel(offer)}</span>{isLowest ? <span className="sr-only">最低 Catalog 已收录报价</span> : null}</li>;
+  return <li className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 rounded-lg px-2.5 py-2 text-sm ${isLowest ? "bg-blue-50 text-blue-800" : "bg-slate-50 text-slate-600"}`}><span className="min-w-0 truncate font-medium">{offer.platform}</span><span className={`shrink-0 tabular-nums ${isLowest ? "font-bold text-blue-700" : "font-semibold text-slate-700"}`}>{formatPrice(offer.price)}</span><span className="col-span-2 text-xs leading-5 text-slate-600">{catalogOfferSourceLabel(offer)}</span>{isLowest ? <span className="sr-only">最低已收录报价</span> : null}</li>;
 }
 
 const noImage: CatalogImageResolution = { kind: "none", source: "none", url: null, imageId: null, platform: null };
@@ -49,10 +49,10 @@ export function SearchProductCard({ row, image = noImage, children, compareSlugs
 
         <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.85fr)] sm:items-end">
           <div>
-            <p className="text-xs font-medium text-slate-500">{liveOfferLeads ? "同规格实时最低价（规格已确认）" : "最低 Catalog 已收录报价"}</p>
+            <p className="text-xs font-medium text-slate-500">{liveOfferLeads ? "同规格实时最低价（规格已确认）" : "最低已收录报价"}</p>
             <p className="mt-0.5 text-3xl font-bold tracking-tight text-slate-950">{displayLowestPrice !== null ? formatPrice(displayLowestPrice) : <span className="text-lg text-slate-600">暂无有效报价</span>}</p>
           </div>
-          <div><PriceAIScore score={row.valueScore} size="prominent" /><p className="mt-1.5 text-[11px] leading-4 text-slate-500">{catalogScoreSourceDisclosure(offers)}</p></div>
+          <div><PriceAIScore score={row.valueScore} size="prominent" /><p className="mt-1.5 text-xs leading-5 text-slate-600">{catalogScoreSourceDisclosure(offers)}</p></div>
         </div>
 
         <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5">
@@ -63,18 +63,18 @@ export function SearchProductCard({ row, image = noImage, children, compareSlugs
         {offers.length ? (
           <div className="mt-3 border-t border-slate-100 pt-3">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-1">
-              <p className="text-xs font-medium text-slate-500">同规格 Catalog 已收录报价 · {offers.length} 个平台标识</p>
-              <p className="text-[11px] text-slate-400">{catalogOfferSourceDisclosure(offers)}</p>
+              <p className="text-xs font-medium text-slate-500">同规格已收录报价 · {offers.length} 个报价平台</p>
+              <p className="text-xs leading-5 text-slate-600">{catalogOfferSourceDisclosure(offers)}</p>
             </div>
             <ul className="grid gap-1.5 sm:grid-cols-3">
               {offers.slice(0, 3).map((offer) => <OfferRow key={offer.id} lowestId={lowestOffer?.id} offer={offer} />)}
             </ul>
-            {offers.length > 3 ? <details className="mt-2"><summary className="min-h-10 cursor-pointer py-2.5 text-xs font-medium text-blue-700">展开其余 {offers.length - 3} 个平台报价</summary><ul className="mt-1 grid gap-1.5 sm:grid-cols-3">{offers.slice(3).map((offer) => <OfferRow key={offer.id} lowestId={lowestOffer?.id} offer={offer} />)}</ul></details> : null}
+            {offers.length > 3 ? <details className="mt-2"><summary className="min-h-11 cursor-pointer py-2.5 text-xs font-medium text-blue-700">展开其余 {offers.length - 3} 个平台报价</summary><ul className="mt-1 grid gap-1.5 sm:grid-cols-3">{offers.slice(3).map((offer) => <OfferRow key={offer.id} lowestId={lowestOffer?.id} offer={offer} />)}</ul></details> : null}
           </div>
         ) : null}
         <div className="mt-auto pt-3">
-          <Link className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-700" href={`${href}#price-history-heading`} prefetch={false}>查看当前规格历史价格 <span aria-hidden="true">↗</span></Link>
-          <p className="text-[11px] leading-5 text-slate-400">{updatedLabel ? <><time dateTime={updatedAt}>{updatedLabel}</time> 报价更新 · </> : null}价格以平台页面为准</p>
+          <Link className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-700" href={`${href}#price-history-heading`} prefetch={false}>查看当前规格历史价格 <span aria-hidden="true">↗</span></Link>
+          <p className="text-xs leading-5 text-slate-600">{updatedLabel ? <><time dateTime={updatedAt}>{updatedLabel}</time> 报价更新 · </> : null}价格以平台页面为准</p>
           <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)]">
             <Link className="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href={href} prefetch={false}>查看详情与比价</Link>
             {children ? <div className="min-w-0 [&>div]:mt-0 [&_button]:w-full">{children}</div> : null}

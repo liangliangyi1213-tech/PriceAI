@@ -93,7 +93,7 @@ export function CompareBar({ productOptions }: { productOptions: CompareProductO
         <p className="font-semibold text-slate-950">已选择 {selectedProducts.length}/4 款商品</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {selectedProducts.map((product) => (
-            <button className="rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-blue-100 hover:bg-slate-50" key={product.slug} onClick={() => updateSelection(selectedSlugs.filter((slug) => slug !== product.slug))} type="button">
+            <button className="min-h-11 min-w-11 rounded-full bg-white px-3 py-2 text-sm text-slate-700 ring-1 ring-blue-100 hover:bg-slate-50" key={product.slug} onClick={() => updateSelection(selectedSlugs.filter((slug) => slug !== product.slug))} type="button">
               {product.name} <span aria-hidden="true">×</span><span className="sr-only">移除 {product.name}</span>
             </button>
           ))}

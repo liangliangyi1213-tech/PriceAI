@@ -1,5 +1,13 @@
 # 能力与证据总表
 
+## K4-E4 消费者中文与移动触控局部优化（2026-12-18）
+
+- 仅修改展示文案与样式：搜索/详情/Compare中的Catalog改为按上下文使用已收录报价/记录，平台标识改为报价平台；共享offer-provenance只改返回文案，不改分类、readiness或用途逻辑。demo/recorded/unknown、非实时、算法基准、参考价限制和优惠条件原意保留，内部字段/URL/schema不改。
+- 搜索商品卡的关键来源、Score说明和价格限制从10–11px调整为现有text-xs/leading-5及slate-600；详情来源说明同样调整，条件优惠说明使用text-xs，不统一放大全部辅助标签。Compare添加仅移动端显示的左右滑动提示，保留原overflow-x-auto、44rem表格和固定首列；移除商品按钮、返回添加入口、历史/展开及平台跳转按钮明确至少44px高度，对比栏移除按钮同时至少44px宽，使用原文档流与间距，无绝对定位扩大热区。
+- RED三个展示失败测试后修复，新增readability.test.tsx验证中文/演示边界、表格提示和移除触控类；更新受影响的既有文案断言。UI及Compare/Search/Detail定向171项通过，全量1352 passed / 1 skipped（显式本地镜像集成测试），lint/typecheck/diff与敏感检查通过。变更不涉及价格选择、评分公式、AI、Provenance分类、SKU Evidence、Sync或viewVariant/Compare URL规则。
+- 标准Turbopack Build在本轮执行环境实际完整成功（编译、TypeScript、页面数据、静态生成与优化），不沿用历史构建证据。代码/离线与Build通过不代表浏览器通过：未访问生产依赖页面，1280px/390px、滚动发现性、真实触控范围、遮挡/溢出与历史导航均未实测，K4-B/K4-E3待办保留。
+- 最终收尾核对20个文件（10个展示文件、9个测试文件、1个能力矩阵），仅文案和样式，无新增运行代码修复；复用本轮已完成的171项定向、1352 passed / 1 skipped、lint/typecheck及标准Build成功证据，重新检查diff和敏感信息通过，.env.local未跟踪。K4-E5仍需最小安全隔离的正式搜索/详情/Compare入口、确定性fixture及对Catalog/图片/平台/AI/缓存的外部IO隔离后再做实际浏览器验收；本轮不建立该环境、不启动K4-E5。无真实平台/AI API、生产DB/Storage或migration操作，不读取.env.local内容。
+
 ## K4-E3 详情页查看规格连续性（2026-12-18）
 
 - 搜索卡的商品/标题/详情/历史链接传递viewVariant=当前展示Variant，并保留compare及variant.<slug>；详情GET表单切换查看规格，缺参仍用旧首Variant。viewVariant只决定查看目标，不改Compare显式规格。重复/空/跨Product/已不存在参数在外部依赖查询前安全降级，不借其他规格报价、Score、AI或历史。

@@ -17,7 +17,7 @@ const rows: CompareRow[] = [
   { label: "评分说明", value: (product) => product.scoreSourceLabel },
   { label: "已收录最低价（非实时）", value: (product) => product.lowestPrice === null ? null : formatPrice(product.lowestPrice), bestMetric: "lowestPrice", bestDirection: "lowest" },
   { label: "价格数据类型", value: (product) => product.lowestPriceSourceLabel },
-  { label: "已收录最低价的平台标识", value: (product) => product.lowestPricePlatform },
+  { label: "最低已收录报价所在平台", value: (product) => product.lowestPricePlatform },
   { label: "处理器", value: (product) => product.chip },
   { label: "内存 / 存储", value: (product) => product.storage },
   { label: "屏幕", value: (product) => product.screen },
@@ -38,6 +38,8 @@ function metricValue(product: CompareProductViewModel, metric: CompareMetric): n
 
 export function CompareTable({ products }: { products: CompareProductViewModel[] }) {
   return (
+    <>
+    <p className="mb-2 text-sm leading-6 text-slate-600 sm:hidden">左右滑动查看其他商品，左侧对比项保持固定。</p>
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
       <table className="min-w-[44rem] w-full border-collapse text-left text-sm">
         <thead>
@@ -74,5 +76,6 @@ export function CompareTable({ products }: { products: CompareProductViewModel[]
         </tbody>
       </table>
     </div>
+    </>
   );
 }

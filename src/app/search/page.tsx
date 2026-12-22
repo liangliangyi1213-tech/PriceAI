@@ -142,7 +142,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                 </div>
               </div>
             )}
-            <p className="mt-6 text-xs leading-6 text-slate-500">比价说明：Catalog 已收录报价按明确规格比较，但不代表已获平台实时验证或全网最低价。商品级参考价不代表同规格报价，不参与正式最低价、价格筛选、排序或 PriceAI 评分。购买前请核对平台页面的规格与条件。</p>
+            <p className="mt-6 text-xs leading-6 text-slate-500">比价说明：已收录报价按明确规格比较，但不代表已获平台实时验证或全网最低价。商品级参考价不代表同规格报价，不参与正式最低价、价格筛选、排序或 PriceAI 评分。购买前请核对平台页面的规格与条件。</p>
           </section>
         </div>
       </main>

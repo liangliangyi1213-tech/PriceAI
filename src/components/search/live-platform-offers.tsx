@@ -90,7 +90,7 @@ export function LivePlatformOffers({
           {typeof listing.secondaryPrice === "number" && Number.isFinite(listing.secondaryPrice) && listing.secondaryPrice > 0 ? (
             <div className="mt-2 rounded-lg border border-orange-100 bg-orange-50/75 px-2.5 py-2 text-xs leading-5 text-orange-900">
               <span className="font-bold">{listing.secondaryPriceLabel ?? "条件优惠价"} {formatPrice(listing.secondaryPrice)}</span>
-              {listing.conditionNote ? <span className="mt-0.5 block text-[11px] leading-4 text-orange-700">{listing.conditionNote}</span> : null}
+              {listing.conditionNote ? <span className="mt-0.5 block text-xs leading-5 text-orange-800">{listing.conditionNote}</span> : null}
             </div>
           ) : null}
 
@@ -102,11 +102,11 @@ export function LivePlatformOffers({
 
           <div className="mt-auto pt-4" data-live-offer-action="true">
             {listing.href && listing.actionLabel ? (
-              <a className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href={listing.href} rel="nofollow sponsored noopener noreferrer" target="_blank">
+              <a className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-blue-200 bg-white px-3 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href={listing.href} rel="nofollow sponsored noopener noreferrer" target="_blank">
                 {listing.actionLabel}<span aria-hidden="true" className="ml-1">↗</span>
               </a>
             ) : (
-              <span aria-disabled="true" className="inline-flex min-h-10 w-full cursor-not-allowed items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-400">暂无可用跳转</span>
+              <span aria-disabled="true" className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-400">暂无可用跳转</span>
             )}
           </div>
         </div>

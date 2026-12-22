@@ -72,17 +72,17 @@ export function purchaseOpinion(row: ProductSearchRow): string {
   const comparableOffers = offers.filter(canUseOfferForCompare);
   const hasLivePinduoduoOffers = row.livePinduoduoOffers.length > 0;
   if (!comparableOffers.length) return hasLivePinduoduoOffers
-    ? "当前没有足够的 Catalog 已收录可比报价；实时拼多多报价不参与此购买参考。"
-    : "当前没有足够的 Catalog 已收录可比报价，暂不作购买判断。";
+    ? "当前没有足够的已收录可比报价；实时拼多多报价不参与此购买参考。"
+    : "当前没有足够的已收录可比报价，暂不作购买判断。";
   if (comparableOffers.length === 1) return hasLivePinduoduoOffers
-    ? "当前仅有 1 个 Catalog 已收录可比报价；实时拼多多报价不参与此购买参考，无法计算与第二低价的差额。"
-    : "当前仅有 1 个 Catalog 已收录可比报价，无法计算与第二低价的差额。";
+    ? "当前仅有 1 个 已收录可比报价；实时拼多多报价不参与此购买参考，无法计算与第二低价的差额。"
+    : "当前仅有 1 个 已收录可比报价，无法计算与第二低价的差额。";
   const difference = Math.round((comparableOffers[1].price - comparableOffers[0].price) * 100) / 100;
   if (difference === 0) return hasLivePinduoduoOffers
-    ? "Catalog 已收录报价中，多个平台标识同为最低报价；此参考不含实时拼多多报价。"
-    : "Catalog 中多个平台标识同为最低报价，建议核对服务与购买条件。";
+    ? "已收录报价中，多个报价平台同为最低报价；此参考不含实时拼多多报价。"
+    : "已收录报价中多个报价平台同为最低报价，建议核对服务与购买条件。";
   if (hasLivePinduoduoOffers) {
-    return `Catalog 已收录报价中，同规格最低报价比第二低报价低 ${formatPrice(difference)}；此参考不含实时拼多多报价。`;
+    return `已收录报价中，同规格最低报价比第二低报价低 ${formatPrice(difference)}；此参考不含实时拼多多报价。`;
   }
-  return `Catalog 同规格最低报价比第二低报价低 ${formatPrice(difference)}，可以优先比较。`;
+  return `已收录的同规格最低报价比第二低报价低 ${formatPrice(difference)}，可以优先比较。`;
 }

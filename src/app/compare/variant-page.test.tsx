@@ -25,7 +25,7 @@ describe("Compare URL-backed Variant forms", () => {
   it("does not repair invalid or ambiguous URL selections", async () => {
     for (const id of ["foreign", ["a", "b"]]) {
       const p = phones[0]; const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ products: `${p.slug},${phones[2].slug}`, [`variant.${p.slug}`]: id }) }));
-      expect(html).toContain("所选规格已失效"); expect(html).toContain("当前规格暂无合格 Catalog 报价");
+      expect(html).toContain("所选规格已失效"); expect(html).toContain("当前规格暂无合格 已收录报价");
     }
   });
 });
