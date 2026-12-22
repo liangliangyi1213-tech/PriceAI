@@ -1,5 +1,13 @@
 # 能力与证据总表
 
+## K4-E5-B 桌面搜索与Compare真实交互验收
+
+- 复用E5-A安全离线环境与现有两款fixture，仅新增scripts/consumer-desktop.cjs及测试文档，无正式UI、价格、Score/AI、匹配、来源或Sync改动。
+- 本机Edge 159.0.4402.72、1280×720真实运行20场景PASS：搜索/加入两件、返回继续添加、非首规格、排序/筛选/重搜、详情viewVariant与Compare显式规格隔离、刷新/后退/前进、移除并清理自身规格、保留另一商品显式选择、重新加入与重复URL去重、原生已加入切换、无报价和跨商品无效规格刷新降级。默认自动选择不写为显式选择；iPhone256黑色¥7,599/68分，512白色¥6,500/73分，来源仍为演示。
+- 真实截图及JSON归档至C:/Users/22474/.codex/visualizations/2026/09/02/01a060fc-2a45-7682-98ee-bbe692929f04/priceai-k4-e5-b/run-SLWq9Y，复现和逐项范围见docs/testing/consumer-preview.md；每步记录URL/商品/规格/表格。页面脚本异常0、外部页面请求阻断0、无页面级横向溢出；未连接生产或真实API，实际preload及生产禁用由隔离回归复核。
+- 定向107项（含隔离7项）、全量1359 passed / 1 skipped，lint/typecheck/脚本语法/diff/敏感检查通过；仅脚本和文档，本轮未执行标准Build，不将E5-A构建证据写成本轮Build PASS。最终收尾复核真实Edge证据与三个文件，无运行逻辑修复；不启动E5-C。
+- K4-B桌面上述闭环已验收，完整多端验收不关闭。无product_only fixture的浏览器混入场景BLOCKED；4商品上限、全部异常组合、移动触控/滚动/焦点与完整视觉仍待验收。E5-C按本轮任务负责独立移动端验收；真实AI、生产缓存、平台及数据库验收继续保留。
+
 ## K4-E5-A 离线消费者浏览器环境与首轮Smoke（2026-12-18）
 
 - 已建立仅本地开发/测试可用的输入替换及独立启动器，复用正式四页UI、匹配/价格/Score/AI事实和URL策略。临时副本白名单复制源码，不复制.env文件或继承生产凭据；同盘node_modules junction和独立.next，server preload拒绝远程TCP/fetch/UDP，浏览器route只允许本地3415。生产或缺少实际guard标记时拒绝启用；无开关行为保持原路径。不存在新增公开测试路由。启动/安全范围详见docs/testing/consumer-preview.md。
