@@ -1,3 +1,4 @@
+import { isOfflinePreview } from "@/lib/testing/offline-preview";
 import { phones } from "@/data/phones";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { Product } from "@/types/catalog";
@@ -14,6 +15,7 @@ function fallback(error: unknown): Product[] {
 }
 
 export async function getProducts(): Promise<Product[]> {
+  if (isOfflinePreview()) return (await import("@/lib/testing/consumer-fixture")).consumerFixture();
   if (!isSupabaseConfigured()) {
     return fallback(new Error("Supabase 未配置"));
   }

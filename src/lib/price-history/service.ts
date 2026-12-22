@@ -1,3 +1,4 @@
+import { isOfflinePreview } from "@/lib/testing/offline-preview";
 import "server-only";
 
 import { getVariantPriceHistory } from "./repository";
@@ -9,6 +10,7 @@ export async function getVariantPriceHistoryViewModel(
   variantId: string,
   range: PriceHistoryRange = {},
 ): Promise<PriceHistoryViewModel> {
+  if (isOfflinePreview()) return buildPriceHistoryViewModel([]);
   try {
     return buildPriceHistoryViewModel(await getVariantPriceHistory(variantId, range));
   } catch (error) {

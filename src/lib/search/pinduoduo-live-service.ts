@@ -1,3 +1,4 @@
+import { isOfflinePreview } from "@/lib/testing/offline-preview";
 import "server-only";
 
 import { createPinduoduoClientFromEnv, type PinduoduoClient, type PinduoduoGoods } from "@/lib/platforms/pinduoduo-client";
@@ -271,4 +272,8 @@ function publicGoods(item: PinduoduoGoods): PinduoduoGoods {
 }
 
 /** Per-process bounded cache; the signed HTTP requests themselves use no-store. */
-export const getLivePinduoduoOffers = createLivePinduoduoService();
+let defaultOfflineAwareService: ReturnType<typeof createLivePinduoduoService> | undefined;
+export const getLivePinduoduoOffers = (...args: Parameters<ReturnType<typeof createLivePinduoduoService>>) => {
+  if (isOfflinePreview()) { args[0].forEach((product) => args[2]?.(product.id, "not_configured")); return Promise.resolve(new Map<string, LivePinduoduoOffer[]>()); }
+  return (defaultOfflineAwareService ??= createLivePinduoduoService())(...args);
+};

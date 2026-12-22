@@ -1,3 +1,4 @@
+import { isOfflinePreview } from "@/lib/testing/offline-preview";
 import type { Product, ProductVariant } from "@/types/catalog";
 import { scoreCatalogVariant } from "@/lib/scoring/catalog-score";
 import { getScoreReadiness } from "@/lib/scoring/readiness";
@@ -262,6 +263,7 @@ export async function getProductInsight(
   dependencies: ProductInsightDependencies = {},
 ): Promise<ProductInsight> {
   const facts = buildProductFacts(product, variant);
+  if (isOfflinePreview()) return fallbackInsight(facts);
   // Admission is checked before even constructing the default repository.
   if (!facts.admission?.eligible) return fallbackInsight(facts);
   const factsHash = hashProductFacts(facts);

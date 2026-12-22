@@ -1,5 +1,13 @@
 # 能力与证据总表
 
+## K4-E5-A 离线消费者浏览器环境与首轮Smoke（2026-12-18）
+
+- 已建立仅本地开发/测试可用的输入替换及独立启动器，复用正式四页UI、匹配/价格/Score/AI事实和URL策略。临时副本白名单复制源码，不复制.env文件或继承生产凭据；同盘node_modules junction和独立.next，server preload拒绝远程TCP/fetch/UDP，浏览器route只允许本地3415。生产或缺少实际guard标记时拒绝启用；无开关行为保持原路径。不存在新增公开测试路由。启动/安全范围详见docs/testing/consumer-preview.md。
+- Catalog使用两款合成fixture；第二规格价格不同、第三规格无报价；第二商品模拟recorded并保持顶栏离线声明。图片none、历史空、平台未启用且零请求；AI使用现有fallback并绕过生产缓存及模型调用，数据库和Sync另行拒绝。fixture不证明SKU数据或授权能力，诊断明确offline_fixture。
+- 初次CUA工具因CreateProcessWithLogonW failed:3无法初始化；改用playwright-core和本机Edge。初次临时副本跨C/D盘造成Webpack入口500，改为同盘独立副本后修复。最终Edge无头真实Smoke：1280×720/390×844，各四页共8项通过，首页搜索、详情规格按钮、Compare规格按钮和移动内部滚动实际执行，无页面异常/页面级横向溢出、无页面外部资源请求；不把本轮Smoke扩展为完整交互或真实触控验收。
+- 最终证据：C:/Users/22474/AppData/Local/Temp/priceai-consumer-smoke-h1FHEf/result.json及同目录8张PNG；已归档至C:/Users/22474/.codex/visualizations/2026/09/02/01a060fc-2a45-7682-98ee-bbe692929f04/priceai-k4-e5-a，不提交二进制。稳定证据清单、运行命令和验收边界见docs/testing/consumer-preview.md。K4-B/E3完整历史导航、异常参数、触控舒适度、所有遮挡/焦点与E5-B至F仍待独立验收；真实AI质量、生产缓存及数据库迁移待办不关闭。
+- 隔离RED用例后实现，隔离7项、相关定向225项通过，全量1359 passed / 1 skipped，标准Turbopack生产Build实际通过；lint/typecheck/diff/敏感检查通过，无真实平台/AI API、生产DB/Storage或migration操作，不读取.env.local密钥。最终审查仅补文档及证据归档，运行逻辑未改，不启动E5-B。
+
 ## K4-E4 消费者中文与移动触控局部优化（2026-12-18）
 
 - 仅修改展示文案与样式：搜索/详情/Compare中的Catalog改为按上下文使用已收录报价/记录，平台标识改为报价平台；共享offer-provenance只改返回文案，不改分类、readiness或用途逻辑。demo/recorded/unknown、非实时、算法基准、参考价限制和优惠条件原意保留，内部字段/URL/schema不改。

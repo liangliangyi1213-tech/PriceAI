@@ -1,3 +1,4 @@
+import { isOfflinePreview } from "@/lib/testing/offline-preview";
 import "server-only";
 
 import { getPlatformAdapter } from "@/lib/platforms/registry";
@@ -129,4 +130,8 @@ export function createLiveTaobaoService(options: ServiceOptions = {}) {
   };
 }
 
-export const getLiveTaobaoOffers = createLiveTaobaoService();
+let defaultOfflineAwareService: ReturnType<typeof createLiveTaobaoService> | undefined;
+export const getLiveTaobaoOffers = (...args: Parameters<ReturnType<typeof createLiveTaobaoService>>) => {
+  if (isOfflinePreview()) { args[0].forEach((product) => args[1]?.(product.id, "not_configured")); return Promise.resolve(new Map<string, LiveTaobaoProductOffer[]>()); }
+  return (defaultOfflineAwareService ??= createLiveTaobaoService())(...args);
+};

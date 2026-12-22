@@ -1,3 +1,4 @@
+import { assertOnlineDependency } from "@/lib/testing/offline-preview";
 import { createClient } from "@supabase/supabase-js";
 
 type SupabaseConfig = {
@@ -19,6 +20,7 @@ export function isSupabaseConfigured(): boolean {
 }
 
 export function getSupabase() {
+  assertOnlineDependency();
   const config = getSupabaseConfig();
 
   if (!config) {

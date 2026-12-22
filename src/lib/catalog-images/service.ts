@@ -1,3 +1,4 @@
+import { isOfflinePreview } from "@/lib/testing/offline-preview";
 import "server-only";
 
 import { resolveCatalogImage } from "./resolver";
@@ -42,6 +43,7 @@ export async function resolveCatalogImageForProduct(
   storageUrlForImage: CatalogStorageUrlResolver = resolveCatalogImageStorageUrl,
   sourceRegistry: CatalogImageRenderSourceRegistry = defaultCatalogImageRenderSourceRegistry,
 ): Promise<CatalogImageResolution> {
+  if (isOfflinePreview()) return { kind: "none", source: "none", url: null, imageId: null, platform: null };
   let images: CatalogImage[];
   try {
     images = await repository.getApprovedPrimaries(input.productId);
@@ -59,6 +61,7 @@ export async function resolveCatalogImagesForProducts(
   storageUrlForImage: CatalogStorageUrlResolver = resolveCatalogImageStorageUrl,
   sourceRegistry: CatalogImageRenderSourceRegistry = defaultCatalogImageRenderSourceRegistry,
 ): Promise<CatalogImageResolutionResult[]> {
+  if (isOfflinePreview()) return inputs.map(({ productId, variantId }) => ({ productId, variantId, resolution: { kind: "none", source: "none", url: null, imageId: null, platform: null } }));
   if (inputs.length === 0) return [];
   const productIds = [...new Set(inputs.map((input) => input.productId))];
   let images: CatalogImage[];

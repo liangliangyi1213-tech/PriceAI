@@ -1,3 +1,4 @@
+import { assertOnlineDependency } from "@/lib/testing/offline-preview";
 import "server-only";
 
 import { phones } from "@/data/phones";
@@ -44,6 +45,7 @@ export function createCatalogSyncRunner({
 } = {}) {
   return {
     async runCatalogSync(input: CatalogSyncRunInput): Promise<CatalogSyncRunResult> {
+      assertOnlineDependency();
       const startedAt = now().toISOString();
       let run;
       try { run = await runRepository.createCatalogSyncRun({ platform: input.platform, query: input.query, dryRun: input.dryRun, startedAt }); }

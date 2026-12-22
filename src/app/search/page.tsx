@@ -1,3 +1,4 @@
+import { isOfflinePreview } from "@/lib/testing/offline-preview";
 import Link from "next/link";
 
 import { CompareBar, CompareToggleButton } from "@/components/compare/compare-selection";
@@ -86,7 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const liveOffersByProduct = liveSources[0]?.status === "fulfilled" ? liveSources[0].value : undefined;
   const liveTaobaoOffersByProduct = liveSources[1]?.status === "fulfilled" ? liveSources[1].value : undefined;
   const rows = searchPhoneCatalog(scopedProducts, effectiveQuery, liveOffersByProduct, liveTaobaoOffersByProduct);
-  if (searchQuery.query && searchContext.matcher === "phone") logLivePageCoverage(rows, process.env.NODE_ENV === "test" ? "offline_fixture" : "platform_response");
+  if (searchQuery.query && searchContext.matcher === "phone") logLivePageCoverage(rows, (process.env.NODE_ENV === "test" || isOfflinePreview()) ? "offline_fixture" : "platform_response");
   const brands = searchContext.facets.brands ? [...new Set(scopedProducts.map(catalogProductBrandLabel))] : [];
   const categoryOptions = searchContext.id === "all" ? availableCatalogCategories(products) : [searchContext];
   const productOptions = products.map((product) => ({ slug: product.slug, name: product.name }));
