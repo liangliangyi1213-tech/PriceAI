@@ -43,7 +43,8 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
             return <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4" key={row.slug}>
               <h2 className="font-semibold [overflow-wrap:anywhere]">{row.name}</h2>
               <p className="my-2 text-sm text-slate-600">{row.selectionSource === "explicit" ? "用户已选择规格" : row.selectionSource === "invalid" ? "所选规格已失效或不属于此商品，请重新选择" : "自动选择：目录首个规格"}</p>
-              <form action="/compare" method="get" className="grid min-w-0 gap-2">
+              {/* Restore the URL-selected specification, not a cached unsubmitted form value, on history navigation. */}
+              <form action="/compare" method="get" autoComplete="off" className="grid min-w-0 gap-2">
                 <input type="hidden" name="products" value={comparedProducts.map((p) => p.slug).join(",")} />
                 {comparedProducts.filter((p) => p.slug !== row.slug && Object.hasOwn(selection, p.slug)).map((p) => <input key={p.slug} type="hidden" name={`variant.${p.slug}`} value={selection[p.slug]} />)}
                 <label className="text-sm" htmlFor={`variant-${row.slug}`}>比较规格</label>

@@ -1,5 +1,16 @@
 # 能力与证据总表
 
+## K4-E5-C 移动消费者核心操作验收
+
+- 最终审查无阻塞，仅确认已测Edge版本：autoComplete历史恢复的跨浏览器及真机行为未验证，不将18项移动模拟PASS扩大为全浏览器/MVP验收。原GET提交、URL/身份和数据资格不变，报价展开BLOCKED保留。
+
+- 复用E5-A离线环境和原fixture，新增scripts/consumer-mobile.cjs；Edge 159.0.4402.72、390×844、isMobile/hasTouch=true、DPR1、Windows默认UA，未冒充真机。
+- 真实18 PASS/1 BLOCKED：首页搜索、筛选开合/应用、排序、非首规格详情/切换、当前规格加入Compare、返回搜索添加第二件、显式与自动规格隔离、Compare规格更新、触控横向滚动和固定列、来源说明、Tab焦点、刷新/前进后退、删除/重新加入与无报价安全降级。报价展开因fixture没有额外报价控件BLOCKED。
+- 发现并最小修复Compare历史导航控件残留值：URL/表格256GB黑色但下拉框512GB白色；原GET表单仅加autoComplete=off及注释，禁止恢复旧未提交控件值。没有改价格、Score/AI、身份、来源、平台或Sync策略。修复后原桌面20项回归通过。
+- 24次触控目标实测86–340px宽/44px高，中心及左右命中检查通过；最终表格356px视窗/704px内容，触控事件使scrollLeft从0到249，固定首列x=17不变，无页面级横向溢出。搜索与Compare选择/更新/移除均有可见Tab焦点，来源说明14px/20px；不等于真机舒适性及完整无障碍验收。
+- 最终JSON/截图(run-cehs1x)、修复前FAIL、桌面回归归档至C:/Users/22474/.codex/visualizations/2026/09/02/01a060fc-2a45-7682-98ee-bbe692929f04/priceai-k4-e5-c，复现命令和完整边界见docs/testing/consumer-preview.md。页面脚本异常0、外部页面请求阻断0，无真实依赖/生产操作，不读取.env.local。
+- 定向107项（含隔离7项）、全量1359 passed / 1 skipped，lint/typecheck/脚本语法/diff/敏感检查通过。本轮标准npm.cmd run build在无.env/凭据、无preview开关且网络保护开启的同盘实体依赖副本完整通过（首个依赖junction尝试被Turbopack边界拒绝，未改构建配置）；记录见本地build-result.json/build.log。仅本轮最小产品修复与浏览器脚本/文档；最终收尾按独立授权提交，不启动E5-D/E5-E。四商品、全部异常URL、product_only混入、超长文本、真机/系统弹层及生产验收仍未关闭。开工时本地main/origin跟踪引用相同，但GitHub只读查询连接重置，远程同步未独立确认。
+
 ## K4-E5-B 桌面搜索与Compare真实交互验收
 
 - 复用E5-A安全离线环境与现有两款fixture，仅新增scripts/consumer-desktop.cjs及测试文档，无正式UI、价格、Score/AI、匹配、来源或Sync改动。

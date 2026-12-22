@@ -68,3 +68,34 @@ Smoke覆盖1280×720及390×844四页、非首规格、双商品Compare、页面
 本轮定向107项通过（含7项隔离）、全量1359通过/1按设计跳过；lint、typecheck、脚本语法、diff和敏感检查通过。仅新增浏览器脚本及更新文档，本轮未重跑标准Build；E5-A的已通过Build是前阶段证据，不声明本轮新增Build PASS。未发现需修改正式产品代码的缺陷。
 
 E5-C待独立执行：390×844真实操作、触控与按钮遮挡、表格横向滚动和固定列、焦点/键盘、刷新与历史导航及移动长文本。不因本轮桌面结果标记移动端PASS，也不在本轮启动。
+
+## K4-E5-C 移动视口核心操作与响应式验收
+
+最终审查仅确认本轮Edge版本的实测结果；autoComplete历史恢复存在浏览器实现差异，不宣称其他浏览器或真实手机已验证。表单GET提交、规格身份/URL契约和数据资格均未改变，修复后提交、键盘、刷新及前进后退已通过；报价展开BLOCKED及其余待验收边界保留。
+
+复用 `npm run preview:offline`，另一个终端运行 `node scripts/consumer-mobile.cjs`。本机Edge 159.0.4402.72无头浏览器，390×844、isMobile=true、hasTouch=true、deviceScaleFactor=1、Service Worker禁用；保留Windows Edge默认UA，不声称模拟了特定品牌真机。浏览器路由只允许127.0.0.1:3415。原预览隔离、fixture、平台/AI/缓存/数据库/Sync阻断不变。
+
+最终18项PASS、1项BLOCKED：
+
+| 实际浏览器场景 | 结果 |
+| --- | --- |
+| 01–04 首页触控搜索、结果展示、搜索按钮Tab焦点、移动筛选展开/收起和价格筛选 | PASS |
+| 05–07 排序、进入非首规格详情、切换到256GB黑色、当前规格加入Compare | PASS；512GB白色¥6,500/73分，256GB黑色¥7,599/68分；viewVariant与显式Compare参数分别检查 |
+| 08–10 返回搜索、添加第二件、进入Compare及切换非首规格 | PASS；iPhone显式规格保留，小米保持自动选择，未把自动选择写成显式参数 |
+| 10a Compare选择器、更新按钮、移除链接的Tab焦点 | PASS；实际键盘可达、focus-visible及浏览器1px轮廓；搜索按钮2px轮廓 |
+| 11–12 表格触控滚动、固定首列、滑动提示及演示/非实时来源说明 | PASS；最终滚动容器clientWidth=356、scrollWidth=704、scrollLeft从0到249；首列x均为17，页面本身无横向溢出。来源单元格14px/20px，未发生单元格内容截断 |
+| 13–16 刷新、后退、前进、移除商品、返回搜索重新加入及对比栏移除 | PASS；只清理被移除商品及其规格，其他商品显式规格保留 |
+| 17 无合格报价规格 | PASS；暂无数据、暂不评分，不借用其他规格价格 |
+| 报价展开按钮 | BLOCKED；现有fixture仅3个已收录报价且无live报价，不存在展开控件，不新增虚构数据 |
+
+已测24次关键目标几何：宽86–340px、高44px；检查完整进入视口及目标中心/左右三个点的elementFromPoint命中，再用Playwright tap实际触发操作。覆盖搜索、筛选、排序、详情、加入/移除、规格选择器、更新及返回入口。该检查不等于全部按钮、全部区域或真机触控舒适性通过。原生select使用selectOption与真实提交按钮，不宣称验证了手机操作系统的原生选项弹层。表格滚动使用CDP touchStart/move/end输入及逐帧推进，没有写入DOM scrollLeft来伪造通过。
+
+真实产品缺陷与RED→GREEN：移动浏览器后退后，URL/对比表恢复256GB黑色、¥7,599/68分，下拉框却残留512GB白色。等待控件恢复仍超时，失败URL和截图已保留。根因是浏览器恢复旧的未提交表单控件值；最终仅给Compare原GET表单添加autoComplete=off及解释注释，不改变URL、身份、价格、Score或AI资格。修复后完整移动链路及原桌面20项全部通过。最初CDP合成滚动手势未滚动属于测试输入问题，换为真实触控事件序列后通过，未修改滚动组件。
+
+稳定证据目录：`C:/Users/22474/.codex/visualizations/2026/09/02/01a060fc-2a45-7682-98ee-bbe692929f04/priceai-k4-e5-c`。最终`run-cehs1x/result.json`记录18 PASS/1 BLOCKED、实际URL/规格/表格、24条几何及命中记录、焦点、滚动前后状态、浏览器/设备参数；home.png及01/02/06/10/12/18.png为390×844截图，首页另有页面宽度断言。`red-history/result.json`和failure.png保存修复前失败，`desktop-regression.json`保存20项桌面回归。截图与验证日志仅本地归档，不提交Git。
+
+外部页面请求阻断0、页面脚本异常0；未调用真实平台/AI、生产数据库/Storage/缓存，无Sync写入。Next开发指示器可能出现在截图角落，不能据此判断生产组件；未观察到已测操作目标被遮挡。未测超长商品名、四商品上限、product_only混入及所有异常URL；真机手指操作、软键盘/系统select弹层、舒适性、完整无障碍、真实AI、生产缓存和生产数据继续待验收。
+
+定向107项（含隔离7项）、全量1359通过/1按设计跳过，lint/typecheck/脚本语法/diff/敏感检查通过。为避免读取.env*或继承凭据，本轮在同盘一次性白名单源码副本执行原npm.cmd run build，网络preload开启、无preview开关。首次使用依赖junction被Turbopack项目边界拒绝，改为实体依赖副本后，标准Turbopack编译、TypeScript、静态页面生成和优化完整通过，退出码0，未修改构建配置；build-result.json/build.log记录成功结果，build-attempt-1.log保留首次失败。隔离构建副本已清理，原依赖和配置未改。最终收尾按独立授权提交，不启动E5-D/E5-E。
+
+开始本轮时工作区干净，本地main与本地origin/main引用同为e292e9c1382b3c87ae16c894aead818fa1ac1381；但GitHub只读ls-remote仍连接重置，实际远程状态未独立确认，未将跟踪引用相同表述为网络验证成功。
