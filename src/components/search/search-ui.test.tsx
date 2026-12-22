@@ -166,14 +166,15 @@ describe("product card presentation", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("identifies the detail-page default variant when the quoted variant differs", async () => {
+  it("links the quoted non-first Variant directly to detail and history", async () => {
     const { SearchProductCard } = await import("./search-product-card");
     const product = structuredClone(phones[0]);
     product.variants[1].offers[0].price = 100;
     product.variants[1].offers.push({ ...product.variants[1].offers[0], id: "fourth", platform: "其他平台", price: 200 });
     const row = searchCatalog([product], { sort: "relevance" })[0];
     const html = renderToStaticMarkup(<SearchProductCard row={row} />);
-    expect(html).toContain("详情与历史记录默认展示：256GB · 黑色 · 国行 · 全新，与本卡报价规格不同");
+    expect(html).toContain(`viewVariant=${encodeURIComponent(product.variants[1].id)}`);
+    expect(html).not.toContain("与本卡报价规格不同");
     expect(html).toContain("展开其余 1 个平台报价");
     expect(html).toContain("¥8,699");
     expect(html).not.toContain("可进入详情核对");
@@ -198,8 +199,8 @@ describe("product card presentation", () => {
     expect(html.indexOf("购买参考")).toBeLessThan(html.indexOf("同规格 Catalog 已收录报价"));
     expect(html).not.toContain("PriceAI 观点");
     expect(html).not.toContain("商品摘要");
-    expect(html).toContain("/products/apple-iphone-16-pro#price-history-heading");
-    expect(html).toContain("查看历史价格");
+    expect(html).toContain(`/products/apple-iphone-16-pro?viewVariant=${encodeURIComponent(row.selectedVariantId!)}#price-history-heading`);
+    expect(html).toContain("查看当前规格历史价格");
     expect(html).toContain("最低 Catalog 已收录报价");
     expect(html).toContain("演示数据，非实时平台价格");
     expect(html).toContain("评分包含演示 Catalog 报价，仅供参考，不代表实时购买结论。");

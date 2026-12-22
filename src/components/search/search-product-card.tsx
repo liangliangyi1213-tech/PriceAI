@@ -9,6 +9,7 @@ import { catalogProductBrandLabel } from "@/lib/search/catalog-query-match";
 import type { Offer } from "@/types/catalog";
 import { catalogOfferSourceDisclosure, catalogOfferSourceLabel, catalogScoreSourceDisclosure, categoryLabel, productCardDetails, purchaseOpinion } from "./presentation";
 import { specificationSummary } from "./specification-summary";
+import { appendCompareVariants } from "@/lib/compare/query";
 
 function OfferRow({ offer, lowestId }: { offer: Offer; lowestId?: string }) {
   const isLowest = offer.id === lowestId;
@@ -17,16 +18,17 @@ function OfferRow({ offer, lowestId }: { offer: Offer; lowestId?: string }) {
 
 const noImage: CatalogImageResolution = { kind: "none", source: "none", url: null, imageId: null, platform: null };
 
-export function SearchProductCard({ row, image = noImage, children }: { row: ProductSearchRow; image?: CatalogImageResolution; children?: ReactNode }) {
+export function SearchProductCard({ row, image = noImage, children, compareSlugs = [], compareVariants = {} }: { row: ProductSearchRow; image?: CatalogImageResolution; children?: ReactNode; compareSlugs?: string[]; compareVariants?: Record<string, string> }) {
   const { product, lowestOffer, displayLowestPrice, comparableLiveLowestPrice } = row;
   const { variant, offers } = productCardDetails(row);
-  const href = `/products/${product.slug}`;
+  const detailParams = new URLSearchParams();
+  if (row.selectedVariantId) detailParams.set("viewVariant", row.selectedVariantId);
+  compareSlugs.forEach((slug) => detailParams.append("compare", slug));
+  appendCompareVariants(detailParams, compareSlugs, compareVariants);
+  const href = `/products/${product.slug}${detailParams.size ? `?${detailParams}` : ""}`;
   const specification = specificationSummary(product.category, variant);
-  const defaultVariant = product.variants[0];
   const liveOfferLeads = variant !== undefined && comparableLiveLowestPrice !== null
     && (lowestOffer === undefined || comparableLiveLowestPrice <= lowestOffer.price);
-  const differentDetailVariant = variant && defaultVariant && variant.id !== defaultVariant.id;
-  const defaultSpecification = specificationSummary(product.category, defaultVariant);
   const updatedAt = lowestOffer?.updatedAt;
   const updatedLabel = updatedAt && Number.isFinite(Date.parse(updatedAt))
     ? new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "numeric", day: "numeric" }).format(new Date(updatedAt))
@@ -71,8 +73,7 @@ export function SearchProductCard({ row, image = noImage, children }: { row: Pro
           </div>
         ) : null}
         <div className="mt-auto pt-3">
-          {differentDetailVariant ? <p className="mb-2 rounded-lg bg-amber-50 p-2 text-xs leading-5 text-amber-800">详情与历史记录默认展示：{defaultSpecification}，与本卡报价规格不同</p> : null}
-          <Link className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-700" href={`${href}#price-history-heading`} prefetch={false}>{differentDetailVariant ? "查看默认规格历史价格" : "查看历史价格"} <span aria-hidden="true">↗</span></Link>
+          <Link className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-700" href={`${href}#price-history-heading`} prefetch={false}>查看当前规格历史价格 <span aria-hidden="true">↗</span></Link>
           <p className="text-[11px] leading-5 text-slate-400">{updatedLabel ? <><time dateTime={updatedAt}>{updatedLabel}</time> 报价更新 · </> : null}价格以平台页面为准</p>
           <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,auto)]">
             <Link className="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" href={href} prefetch={false}>查看详情与比价</Link>

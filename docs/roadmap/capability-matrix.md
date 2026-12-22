@@ -1,5 +1,14 @@
 # 能力与证据总表
 
+## K4-E3 详情页查看规格连续性（2026-12-18）
+
+- 搜索卡的商品/标题/详情/历史链接传递viewVariant=当前展示Variant，并保留compare及variant.<slug>；详情GET表单切换查看规格，缺参仍用旧首Variant。viewVariant只决定查看目标，不改Compare显式规格。重复/空/跨Product/已不存在参数在外部依赖查询前安全降级，不借其他规格报价、Score、AI或历史。
+- 将K4-B原有唯一且归属Product的Variant查找原样提取resolveCatalogVariant，Compare和详情复用，未改默认排序或价格策略。详情同一目标调用scoreCatalogVariant、getProductInsight、getVariantPriceHistoryViewModel和图片resolver；报价投影独立复用K2-B uses.compare，不以Score或AI资格替代。Score-null保护与AI独立admission/hash/cache保持原实现，显示层过滤报价不修改原AI输入。
+- 历史原Repository已有variant_id等值查询，无Product级补图表或跨规格回退；本轮仅将查询目标改为当前有效Variant。无记录沿用原中性状态，来源说明不改。详情一次读取getProducts并解析当前Product及Compare可选商品，替代旧getProductBySlug内部同一全目录读取，不增加平台请求。
+- 详情加入Compare时仅新加入商品写入当前有效规格，既有显式选择保持原值；其他商品及数量/去重规则沿用K4-E2。已有对比规格与查看规格不同时提示先移除再加入；增加现有CompareBar和返回搜索入口，无新全局状态。切换表单以URL目标作为select key，避免默认值更新后保留旧选中状态；真实刷新/前进后退仍待浏览器验证。
+- RED复现非首规格后修复；实际搜索卡URL→详情的离线数据流验证512GB规格/价格/Score及历史目标，另测非首规格cache/generation/fallback键与factsHash、无效/重复身份、无合格价、Compare保留其他商品与查看/对比规格分离。相关定向229项通过，全量1349 passed / 1 skipped（显式本地镜像集成测试），lint/typecheck/diff及敏感检查通过，.env.local未跟踪。
+- Codex标准Build此前在沙箱内外遇到既有Turbopack globals.css子进程连接前exit 0 / Failed to write app endpoint /page，未改配置；最终收尾用户本轮明确确认当前K4-E3十二个文件在Windows标准npm.cmd run build完整成功，采用该人工构建证据。复核定向229项、全量1349 passed / 1 skipped、lint/typecheck/diff和敏感检查通过，运行代码未再修改。无安全隔离的正式详情浏览器入口，1280px/390px、K4-E3规格实际点击、刷新/前进后退、移动触控/滚动/遮挡未验收；不将离线测试或Build称为浏览器PASS，K4-B待办保留。代码/离线接线完成，不代表真实AI质量/生产缓存验收完成，不启动K4-E4。无migration、生产数据库/Storage/真实平台或AI API请求，不读取.env.local内容。
+
 ## K4-E2 搜索与Compare URL操作连续性（2026-12-18）
 
 - 修复Compare返回搜索添加商品时丢失选择、搜索提交/排序/筛选/品类切换丢失显式规格、开始对比链接仅携带商品列表、搜索移除商品遗留规格参数的断点。沿用compare/products与variant.<slug> URL契约，无全局状态或新增价格选择策略；显式选择继续由原buildCompareProducts验证归属，新增商品使用原确定性默认，删除只清理自身规格。

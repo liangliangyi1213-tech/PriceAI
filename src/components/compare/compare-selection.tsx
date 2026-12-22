@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { appendCompareVariants, parseCompareQuery } from "@/lib/compare/query";
+import { appendCompareVariants, parseCompareQuery, updateCompareContext } from "@/lib/compare/query";
 import { toggleCompareSelection } from "@/lib/compare/selection";
 
 type CompareProductOption = {
@@ -22,17 +22,15 @@ function replaceCompareSelection(
   searchParams: ReturnType<typeof useSearchParams>,
   selectedSlugs: string[],
   replace: ReturnType<typeof useRouter>["replace"],
+  addedVariant?: { slug: string; id: string },
 ) {
-  const nextParams = new URLSearchParams(searchParams.toString());
-  nextParams.delete("compare");
-  for (const key of [...nextParams.keys()]) if (key.startsWith("variant.") && !selectedSlugs.includes(key.slice(8))) nextParams.delete(key);
-  if (selectedSlugs.length) nextParams.set("compare", selectedSlugs.join(","));
+  const nextParams = updateCompareContext(new URLSearchParams(searchParams.toString()), selectedSlugs, addedVariant);
   const nextQuery = nextParams.toString();
 
   replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
 }
 
-export function CompareToggleButton({ productSlug, productOptions }: { productSlug: string; productOptions: CompareProductOption[] }) {
+export function CompareToggleButton({ productSlug, productOptions, currentVariantId }: { productSlug: string; productOptions: CompareProductOption[]; currentVariantId?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -48,7 +46,8 @@ export function CompareToggleButton({ productSlug, productOptions }: { productSl
     }
 
     setNotice("");
-    replaceCompareSelection(pathname, searchParams, result.selectedSlugs, router.replace);
+    replaceCompareSelection(pathname, searchParams, result.selectedSlugs, router.replace,
+      result.status === "added" && currentVariantId ? { slug: productSlug, id: currentVariantId } : undefined);
   }
 
   return (
@@ -61,6 +60,8 @@ export function CompareToggleButton({ productSlug, productOptions }: { productSl
       >
         {isSelected ? "已加入对比" : "加入对比"}
       </button>
+      {isSelected && currentVariantId && searchParams.get(`variant.${productSlug}`) !== currentVariantId
+        ? <p className="mt-2 text-xs leading-5 text-slate-600">对比保留原有规格；如需比较当前规格，请先移除再加入。</p> : null}
       {notice && <p aria-live="polite" className="mt-2 text-sm font-medium text-amber-700">{notice}</p>}
     </div>
   );

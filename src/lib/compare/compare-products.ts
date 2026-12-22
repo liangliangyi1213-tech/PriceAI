@@ -7,6 +7,7 @@ import { catalogOfferSourceLabel, catalogScoreSourceDisclosure } from "@/lib/pri
 import { canUseOfferFact } from "@/lib/catalog/provenance";
 
 import { parseCompareQuery } from "./query";
+import { resolveCatalogVariant } from "./variant-context";
 import type { CompareMetric, CompareMetricDirection, CompareProductViewModel } from "./types";
 
 
@@ -25,8 +26,7 @@ function comparisonSpecification(variant: ProductVariant | undefined): string | 
 function toCompareView(product: Product, selection: Readonly<Record<string, string>>, now: string): CompareProductViewModel {
   const explicit = Object.hasOwn(selection, product.slug);
   const id = explicit ? selection[product.slug] : product.variants.map((v) => v.id).sort()[0];
-  const candidates = product.variants.filter((v) => v.id === id && v.productId === product.id);
-  const variant = candidates.length === 1 ? candidates[0] : undefined;
+  const variant = resolveCatalogVariant(product, id);
   const offers = variant?.offers.filter((offer) => offer.variantId === variant.id && evaluatePriceObservation(observeCatalogOffer(product, offer), {
     product, selectedVariantId: variant.id, objectKey: "retail_item", now,
   }).uses.compare.allowed) ?? [];
