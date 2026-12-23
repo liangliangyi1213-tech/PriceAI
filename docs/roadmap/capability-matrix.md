@@ -1,5 +1,12 @@
 # 能力与证据总表
 
+## 2K-5-C 本地数据库治理静态盘点
+
+- 本轮完成[数据库治理盘点](database-governance-audit.md)：13份正式migration、9张public表、Storage基础、RPC/trigger、手写Row类型及实际读写入口；K1-C属性载体仍为目录外草案，五核心历史隔离验证不等于13份Supabase全栈重放。
+- 本地高优先级风险：AI缓存anon/auth INSERT WITH CHECK(true)、history/cache独立FK无Product/Variant复合归属、source迁移覆盖未知原值且Offer seed指纹非exact allowlist、生产ACL/schema/history/备份未知。仅静态发现，未认定生产已发生漏洞，不执行整改。
+- 应用K2-B/K2-C/Sync gate与DB CHECK明确区分；公开Storage对象不等于表RLS；service角色为受信任路径。远程元数据/聚合核验、恢复演练、DDL/DML/Storage/角色变更分别需独立批准，生产MVP仍NOT READY。
+- 本轮开工GitHub实际main=8a4a323，与本地一致。仅三份文档，最终复核四项P0触发/影响、生产UNKNOWN、只读材料、兼容设计和独立DDL/DML审批；按独立授权完成文档Git收尾，未连库、未读取环境秘密、未执行SQL/迁移/Storage，不重跑tests/Build，不启动5-D。下方旧阶段“5-C未启动”为历史快照，不代表本轮本地盘点未开展，也不构成远程操作授权。
+
 ## 2K-5-B 平台权限只读证据盘点
 
 - 已完成本轮盘点，见[平台权限证据矩阵](platform-permission-evidence.md)。2026-12-23公开网页尝试：PDD六入口和淘宝入口不可读，JD联盟无正文、零售仅JS提示；无可适用于PriceAI的已核实用途授权正文。45条用途记录均UNKNOWN，不从审核/历史成功/文档存在推定许可；JD项目受限禁用边界保留。
