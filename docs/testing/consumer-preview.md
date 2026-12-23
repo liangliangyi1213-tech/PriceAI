@@ -1,5 +1,7 @@
 # 离线消费者浏览器预览
 
+当前综合状态、逐功能“代码/离线/浏览器/生产”矩阵及发布门槛见[K4-E5-F综合验收](k4-e5-f-acceptance.md)。以下各阶段保留历史证据快照；旧BLOCKED/待办应结合后续阶段的限定补验判断，不扩大为全平台或生产PASS。
+
 ## K4-E5-D 边界条件验收
 
 复现：`npm run preview:offline -- --boundaries`，另一个终端运行 `node scripts/consumer-boundaries.cjs`。该显式场景参数只传入经过E5-A保护的子进程；默认双商品fixture和普通生产路径不变。只有development/test、实际网络preload及离线开关全部通过，才允许边界fixture生效。新增两项测试验证单独边界开关无效、生产拒绝及参考卡与Catalog Offers分离。
