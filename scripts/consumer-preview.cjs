@@ -13,6 +13,7 @@ fs.cpSync(root, target, { recursive: true, filter: (source) => {
 } });
 fs.symlinkSync(path.join(root, 'node_modules'), path.join(target, 'node_modules'), 'junction');
 const env = {};
+if (process.argv.includes('--boundaries')) env.PRICEAI_OFFLINE_BOUNDARIES = '1';
 for (const name of ['PATH', 'SystemRoot', 'SYSTEMROOT', 'TEMP', 'TMP', 'COMSPEC', 'PATHEXT']) if (process.env[name]) env[name] = process.env[name];
 Object.assign(env, { NODE_ENV: 'development', NEXT_TELEMETRY_DISABLED: '1', PRICEAI_OFFLINE_PREVIEW: '1',
   NODE_OPTIONS: `--require="${path.join(target, 'scripts/offline-network-guard.cjs').replaceAll('\\', '/')}"` });

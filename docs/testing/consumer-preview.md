@@ -1,5 +1,26 @@
 # 离线消费者浏览器预览
 
+## K4-E5-D 边界条件验收
+
+复现：`npm run preview:offline -- --boundaries`，另一个终端运行 `node scripts/consumer-boundaries.cjs`。该显式场景参数只传入经过E5-A保护的子进程；默认双商品fixture和普通生产路径不变。只有development/test、实际网络preload及离线开关全部通过，才允许边界fixture生效。新增两项测试验证单独边界开关无效、生产拒绝及参考卡与Catalog Offers分离。
+
+边界fixture沿用旧两款商品，并最小增加已有Mock中的华为、OPPO、vivo三款，合计五款用于验证正式上限4。iPhone额外六条参考报价使用synthetic-reference标识、合成测试标题/店铺、无图片/跳转、variantId=null、title_only Product证据、无SKU证据。普通参考价100–105、拼团条件参考价50–55分别展示；固定时间为合成fixture时间，不代表实际抓取。source=live仅复用现有展示DTO形状，顶栏、标题及本JSON的offline_fixture共同明确其合成身份，不是平台权限或实时数据证明；不写入Catalog Offer。
+
+本机Edge 159.0.4402.72，1280×720和390×844（后者isMobile/hasTouch=true），各12类场景，共24 PASS、0 FAIL：
+
+- 六条商品级参考卡原生展开3→6、收起6→3，商品级及拼团条件说明保留；搜索卡Score仍73、价格仍6500，Compare当前512GB价格仍6500，没有使用100元参考价。手机收起按钮高度至少44px并实际tap，截图已人工检查。
+- 前四件可正常加入，第五件原生提示上限；已加入按钮原生移除后可添加第五件。直接超限/重复products URL只渲染前四个唯一商品，合法显式规格保留。
+- 不存在、跨商品、重复或空Variant参数与正常商品混合，刷新后无效规格仍无价格，另一商品正常；无效/跨商品/重复viewVariant不给详情价格/评分资格。
+- 不存在Product路径404；不完整products/重复商品/遗留其他商品variant参数不增添商品，返回搜索清理孤立参数；异常详情后退/前进恢复异常/合法状态；无报价规格不借用其他规格价格。
+
+失败独立记录FAIL、URL、原因与截图，测试不会自动修复状态；场景独立导航以便继续收集其他边界结果。不使用固定等待或修改应用内部状态伪造通过。
+
+证据：`C:/Users/22474/.codex/visualizations/2026/09/02/01a060fc-2a45-7682-98ee-bbe692929f04/priceai-k4-e5-d/run-fIK4rq/result.json`及expanded-1280.png/expanded-390.png；每项含URL、规格控件及Compare表文本。外部页面请求阻断0、脚本异常0；无真实平台/AI/数据库/Storage/缓存或Sync操作。远程GitHub只读查询仍失败，本地main与origin跟踪引用同为1c9410f，不作为远程同步独立证据。
+
+新增隔离测试后全量1361通过/1按设计跳过，lint、typecheck及脚本语法通过；标准Turbopack Build在无.env/凭据、网络保护开启且无预览开关的实体副本完整成功，记录位于上述归档父目录build-result.json/build.log。未发现产品业务漏洞，正式匹配、价格、Score/AI及Sync策略未改；唯一服务改动是在已守护的离线分支注入参考fixture。
+
+范围边界：本轮只对PDD形状参考卡做展开浏览器验证，淘宝独立展开NOT RUN；AI实际生成/缓存和Sync writer的动态浏览器验证NOT RUN，不能从UI隔离结果推断为真实平台/生产写入验收。金额和身份的已有准入回归继续通过，未做无限字符串枚举、所有URL排列、所有四商品规格排列或真实手机硬件验收。E5-E/E5-F继续保留这些适用待办及生产前置条件，不因本轮24项通过关闭MVP验收。最终收尾按独立授权提交，不启动后续阶段。
+
 仅供本地开发/自动化测试，不授予真实平台或生产数据访问许可。
 
 1. 安装仓库依赖，电脑需有 Microsoft Edge（Smoke 使用 playwright-core，不下载浏览器）。

@@ -274,6 +274,12 @@ function publicGoods(item: PinduoduoGoods): PinduoduoGoods {
 /** Per-process bounded cache; the signed HTTP requests themselves use no-store. */
 let defaultOfflineAwareService: ReturnType<typeof createLivePinduoduoService> | undefined;
 export const getLivePinduoduoOffers = (...args: Parameters<ReturnType<typeof createLivePinduoduoService>>) => {
-  if (isOfflinePreview()) { args[0].forEach((product) => args[2]?.(product.id, "not_configured")); return Promise.resolve(new Map<string, LivePinduoduoOffer[]>()); }
+  if (isOfflinePreview()) {
+    return import("@/lib/testing/consumer-fixture").then(({ boundaryReferences }) => {
+      const offers = boundaryReferences();
+      args[0].forEach((product) => args[2]?.(product.id, offers.has(product.id) ? "matched" : "not_configured"));
+      return offers;
+    });
+  }
   return (defaultOfflineAwareService ??= createLivePinduoduoService())(...args);
 };

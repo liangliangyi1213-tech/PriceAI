@@ -3,6 +3,7 @@ vi.mock("server-only", () => ({}));
 const db = vi.hoisted(() => vi.fn(() => { throw new Error("database must not be reached"); }));
 vi.mock("@/lib/supabase/client", () => ({ isSupabaseConfigured: () => true, getSupabase: db }));
 import { getProducts } from "@/lib/catalog/repository";
+import { consumerFixture, boundaryReferences } from "./consumer-fixture";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { isOfflinePreview, assertOnlineDependency } from "./offline-preview";
@@ -13,6 +14,18 @@ import { getLiveTaobaoOffers } from "@/lib/search/taobao-live-service";
 beforeEach(() => vi.stubGlobal("__priceaiOfflineNetworkGuard", true));
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); db.mockClear(); });
 describe("offline consumer preview boundary", () => {
+  it("does not activate boundary fixtures from their flag alone", () => {
+    vi.stubEnv("PRICEAI_OFFLINE_PREVIEW", ""); vi.stubEnv("PRICEAI_OFFLINE_BOUNDARIES", "1");
+    expect(consumerFixture()).toHaveLength(2); expect(boundaryReferences().size).toBe(0);
+  });
+  it("keeps synthetic references separate from five Catalog products and denies production", () => {
+    vi.stubEnv("NODE_ENV", "test"); vi.stubEnv("PRICEAI_OFFLINE_PREVIEW", "1"); vi.stubEnv("PRICEAI_OFFLINE_GUARD", "1"); vi.stubEnv("PRICEAI_OFFLINE_BOUNDARIES", "1");
+    const products = consumerFixture(); expect(products).toHaveLength(5);
+    const refs = [...boundaryReferences().values()].flat(); expect(refs).toHaveLength(6);
+    expect(refs.every(r => r.variantId === null && r.variantMatch.status === "insufficient_evidence" && r.title.includes("合成测试"))).toBe(true);
+    expect(products.flatMap(p => p.variants.flatMap(v => v.offers)).some(o => o.id.startsWith("synthetic-reference"))).toBe(false);
+    vi.stubEnv("NODE_ENV", "production"); expect(boundaryReferences).toThrow(/guarded/);
+  });
   it("is off without opt-in and rejects missing process guard", () => {
     vi.stubEnv("PRICEAI_OFFLINE_PREVIEW", ""); expect(isOfflinePreview()).toBe(false);
     vi.stubEnv("PRICEAI_OFFLINE_PREVIEW", "1"); vi.stubEnv("PRICEAI_OFFLINE_GUARD", "");
