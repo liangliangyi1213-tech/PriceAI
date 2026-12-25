@@ -1,5 +1,11 @@
 # 能力与证据总表
 
+## 2K-5-C1 四项P0最小设计与核验准备
+
+- 已形成[治理设计与审批包](database-p0-governance-design.md)：缓存可信写/旧记录隔离、History/cache复合归属、私有来源证据保留、冻结24个exact Seed ID及联合校验。只读审批R0–R4含最小数据、角色、查询成本/脱敏及PASS/FAIL/UNKNOWN标准。
+- 当前publishable缓存writer依赖旧INSERT，不可只撤权不兼容切换；旧JSON的v2 hash/格式不证明可信。复合FK需核实父UNIQUE/存量；source旧值缺证不反推；Seed不对相似行或unknown猜测更新。拟用forward版本/代码配套另批，现有13迁移未改。
+- 已完成本地阅读、文档设计及最终文档审查，生产四项仍UNKNOWN，治理P0未关闭，MVP仍NOT READY。完整Supabase合成重放/角色拒绝/失败恢复仅计划未运行；无远程连接、SQL执行、密钥、API或生产操作。R0–R4尚未获执行授权；文档归档不批准核验，不启动5-D。
+
 ## 2K-5-C 本地数据库治理静态盘点
 
 - 本轮完成[数据库治理盘点](database-governance-audit.md)：13份正式migration、9张public表、Storage基础、RPC/trigger、手写Row类型及实际读写入口；K1-C属性载体仍为目录外草案，五核心历史隔离验证不等于13份Supabase全栈重放。

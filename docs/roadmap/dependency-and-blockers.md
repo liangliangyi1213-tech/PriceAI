@@ -43,6 +43,8 @@ flowchart TD
 
 ## 3. 外部与内部阻塞台账
 
+2K-5-C1的[四P0治理设计/只读审批包](database-p0-governance-design.md)只完成准备：R0–R4远程元数据与聚合读取、非生产合成全栈验证、DDL/ACL、数据处置DML及生产执行均需各自独立批准。生产实际四项UNKNOWN，不能按本地定义直接修复；保留NOT READY，不启动5-D。
+
 2K-5-C本地静态现状及远程只读证据清单见[数据库治理盘点](database-governance-audit.md)。本地AI缓存公开INSERT、独立身份FK和source覆盖等风险须优先核验；不是生产实况结论。完整13份重放、当前schema/ACL/history、真实备份/恢复仍未证实，不能由五核心历史验证或Git同步推定完成。本轮不连库，不授权DDL/DML/Storage/角色变更，不启动5-D。
 
 2K-5-B本轮平台逐用途证据现状以[45条权限矩阵](platform-permission-evidence.md)为准：盘点已完成，授权准入未完成；官方正文读取失败及沟通材料缺失不能推定许可。PDD用户提供的应用审核/文档指引不覆盖未知的跨平台、AI、缓存用途，JD继续禁用。以下BL条目不因此解除；5-C/D未启动。
